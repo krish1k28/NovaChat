@@ -1,0 +1,16 @@
+{
+  "name": "novachat",
+  "version": "1.0.0",
+  "description": "NovaChat — Lightweight, private, secure Discord-like chat app with real SQLite database & WebSockets (Nova Ltd.)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7",
+    "ws": "^8.18.0"
+  }
+}

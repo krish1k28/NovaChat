@@ -3,12 +3,23 @@ const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
-const sqlite3 = require('sqlite3');
-const { open } = require('sqlite');
+const { Pool } = require('pg');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'novachat.db');
+const RAW_DB_URL = process.env.DATABASE_URL || '';
+
+if (!RAW_DB_URL) {
+  console.error('ERROR: DATABASE_URL environment variable is not set. Add your Aiven PostgreSQL Service URI to DATABASE_URL.');
+  process.exit(1);
+}
+
+const cleanConnectionString = RAW_DB_URL.replace(/([?&])sslmode=[^&]+(&|$)/, (_, p1, p2) => (p2 === '&' ? p1 : ''));
+
+const pool = new Pool({
+  connectionString: cleanConnectionString,
+  ssl: { rejectUnauthorized: false }
+});
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
@@ -28,40 +39,43 @@ function uid(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-let db;
-
 async function initDb() {
-  db = await open({ filename: DB_PATH, driver: sqlite3.Database });
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
-  await db.exec(schema);
+  await pool.query(schema);
+  console.log('Connected to Aiven PostgreSQL and verified schema.');
 }
 
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, engine: 'sqlite', dbPath: path.basename(DB_PATH) });
+app.get('/api/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, engine: 'postgresql' });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 app.get('/api/state', async (req, res) => {
   try {
-    const users = await db.all('SELECT id, name, handle, role, avatar_color AS avatarColor, initials, status, bio FROM users');
-    const servers = await db.all('SELECT id, name, short_name AS shortName, icon_bg AS iconBg, description, invite_code AS inviteCode, owner_id AS ownerId FROM servers');
-    const channels = await db.all('SELECT id, server_id AS serverId, name, type, category, topic FROM channels');
-    const frRows = await db.all('SELECT id, from_user_id AS fromUserId, to_user_id AS toUserId, status, timestamp FROM friend_requests');
-    const dmRows = await db.all('SELECT id, user1_id, user2_id, last_activity AS lastActivity FROM dms');
-    const msgRows = await db.all('SELECT * FROM messages ORDER BY timestamp ASC');
+    const usersRes = await pool.query('SELECT id, name, handle, role, avatar_color AS "avatarColor", initials, status, bio FROM users');
+    const serversRes = await pool.query('SELECT id, name, short_name AS "shortName", icon_bg AS "iconBg", description, invite_code AS "inviteCode", owner_id AS "ownerId" FROM servers');
+    const channelsRes = await pool.query('SELECT id, server_id AS "serverId", name, type, category, topic FROM channels');
+    const frRes = await pool.query('SELECT id, from_user_id AS "fromUserId", to_user_id AS "toUserId", status, timestamp FROM friend_requests');
+    const dmRes = await pool.query('SELECT id, user1_id, user2_id, last_activity AS "lastActivity" FROM dms');
+    const msgRes = await pool.query('SELECT * FROM messages ORDER BY timestamp ASC');
 
-    const dms = dmRows.map((d) => ({
+    const dms = dmRes.rows.map((d) => ({
       id: d.id,
       participantIds: [d.user1_id, d.user2_id],
-      lastActivity: d.lastActivity
+      lastActivity: Number(d.lastActivity)
     }));
 
-    const messages = msgRows.map((m) => ({
+    const messages = msgRes.rows.map((m) => ({
       id: m.id,
       channelId: m.channel_id,
       dmId: m.dm_id,
       authorId: m.author_id,
       content: m.content,
-      timestamp: m.timestamp,
+      timestamp: Number(m.timestamp),
       edited: Boolean(m.edited),
       pinned: Boolean(m.pinned),
       replyToId: m.reply_to_id,
@@ -69,7 +83,14 @@ app.get('/api/state', async (req, res) => {
       reactions: m.reactions_json ? JSON.parse(m.reactions_json) : {}
     }));
 
-    res.json({ users: users.map((u) => ({ ...u, group: 'Core Team', isBot: false })), servers, channels, friendRequests: frRows, dms, messages });
+    res.json({
+      users: usersRes.rows.map((u) => ({ ...u, group: 'Core Team', isBot: false })),
+      servers: serversRes.rows,
+      channels: channelsRes.rows,
+      friendRequests: frRes.rows.map((r) => ({ ...r, timestamp: Number(r.timestamp) })),
+      dms,
+      messages
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -85,22 +106,22 @@ app.post('/api/auth/signup', async (req, res) => {
     if (!name || !handle || password.length < 4) {
       return res.status(400).json({ error: 'Name, username, and password (4+ chars) are required.' });
     }
-    const existing = await db.get('SELECT id FROM users WHERE LOWER(handle) = ?', [handle]);
-    if (existing) {
+    const existing = await pool.query('SELECT id FROM users WHERE LOWER(handle) = $1', [handle]);
+    if (existing.rows.length > 0) {
       return res.status(409).json({ error: `Username @${handle} is already taken.` });
     }
 
     const id = uid('u');
     const passwordHash = await bcrypt.hash(password, 10);
     const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'U';
-    await db.run(
-      'INSERT INTO users (id, name, handle, password_hash, role, avatar_color, initials, status, bio, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    await pool.query(
+      'INSERT INTO users (id, name, handle, password_hash, role, avatar_color, initials, status, bio, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
       [id, name, handle, passwordHash, 'Nova Member', avatarColor, initials, 'online', 'Member of Nova Ltd.', Date.now()]
     );
 
-    const user = await db.get('SELECT id, name, handle, role, avatar_color AS avatarColor, initials, status, bio FROM users WHERE id = ?', [id]);
+    const userRes = await pool.query('SELECT id, name, handle, role, avatar_color AS "avatarColor", initials, status, bio FROM users WHERE id = $1', [id]);
     broadcastSync();
-    res.json({ user: { ...user, group: 'Core Team', isBot: false } });
+    res.json({ user: { ...userRes.rows[0], group: 'Core Team', isBot: false } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -110,9 +131,10 @@ app.post('/api/auth/signin', async (req, res) => {
   try {
     const handle = String(req.body.handle || '').trim().toLowerCase().replace(/^@/, '');
     const password = String(req.body.password || '');
-    const row = await db.get('SELECT * FROM users WHERE LOWER(handle) = ?', [handle]);
-    if (!row) return res.status(404).json({ error: `No account found for @${handle}` });
+    const rowRes = await pool.query('SELECT * FROM users WHERE LOWER(handle) = $1', [handle]);
+    if (rowRes.rows.length === 0) return res.status(404).json({ error: `No account found for @${handle}` });
 
+    const row = rowRes.rows[0];
     const valid = await bcrypt.compare(password, row.password_hash);
     if (!valid) return res.status(401).json({ error: 'Incorrect password' });
 
@@ -131,7 +153,7 @@ app.post('/api/auth/signin', async (req, res) => {
 app.put('/api/users/:id', async (req, res) => {
   try {
     const { name, status, bio, initials } = req.body;
-    await db.run('UPDATE users SET name = ?, status = ?, bio = ?, initials = ? WHERE id = ?', [name, status, bio, initials, req.params.id]);
+    await pool.query('UPDATE users SET name = $1, status = $2, bio = $3, initials = $4 WHERE id = $5', [name, status, bio, initials, req.params.id]);
     broadcastSync();
     res.json({ ok: true });
   } catch (err) {
@@ -144,13 +166,13 @@ app.post('/api/servers', async (req, res) => {
     const { name, shortName, iconBg, description, ownerId } = req.body;
     const srvId = uid('srv');
     const inviteCode = `${shortName}-${Math.floor(1000 + Math.random() * 9000)}`;
-    await db.run(
-      'INSERT INTO servers (id, name, short_name, icon_bg, description, invite_code, owner_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    await pool.query(
+      'INSERT INTO servers (id, name, short_name, icon_bg, description, invite_code, owner_id, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
       [srvId, name, shortName, iconBg || '#2563EB', description || '', inviteCode, ownerId, Date.now()]
     );
     const chId = uid('ch');
-    await db.run(
-      'INSERT INTO channels (id, server_id, name, type, category, topic, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    await pool.query(
+      'INSERT INTO channels (id, server_id, name, type, category, topic, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
       [chId, srvId, 'general', 'text', 'GENERAL', `Welcome to ${name}!`, Date.now()]
     );
     broadcastSync();
@@ -164,8 +186,8 @@ app.post('/api/channels', async (req, res) => {
   try {
     const { serverId, name, type, category, topic } = req.body;
     const chId = uid('ch');
-    await db.run(
-      'INSERT INTO channels (id, server_id, name, type, category, topic, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    await pool.query(
+      'INSERT INTO channels (id, server_id, name, type, category, topic, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
       [chId, serverId, name, type || 'text', category || 'CHANNELS', topic || '', Date.now()]
     );
     broadcastSync();
@@ -181,21 +203,22 @@ app.post('/api/friends/request', async (req, res) => {
     if (!fromUserId || !toUserId || fromUserId === toUserId) {
       return res.status(400).json({ error: 'Invalid friend request' });
     }
-    const existing = await db.get(
-      'SELECT * FROM friend_requests WHERE (from_user_id = ? AND to_user_id = ?) OR (from_user_id = ? AND to_user_id = ?)',
-      [fromUserId, toUserId, toUserId, fromUserId]
+    const existingRes = await pool.query(
+      'SELECT * FROM friend_requests WHERE (from_user_id = $1 AND to_user_id = $2) OR (from_user_id = $2 AND to_user_id = $1)',
+      [fromUserId, toUserId]
     );
-    if (existing) {
+    if (existingRes.rows.length > 0) {
+      const existing = existingRes.rows[0];
       if (existing.status === 'pending' && existing.from_user_id === toUserId) {
-        await db.run('UPDATE friend_requests SET status = ? WHERE id = ?', ['accepted', existing.id]);
+        await pool.query('UPDATE friend_requests SET status = $1 WHERE id = $2', ['accepted', existing.id]);
         broadcastSync();
         return res.json({ status: 'accepted', id: existing.id });
       }
       return res.json({ status: existing.status, id: existing.id });
     }
     const id = uid('fr');
-    await db.run(
-      'INSERT INTO friend_requests (id, from_user_id, to_user_id, status, timestamp) VALUES (?, ?, ?, ?, ?)',
+    await pool.query(
+      'INSERT INTO friend_requests (id, from_user_id, to_user_id, status, timestamp) VALUES ($1, $2, $3, $4, $5)',
       [id, fromUserId, toUserId, 'pending', Date.now()]
     );
     broadcastSync();
@@ -209,9 +232,9 @@ app.post('/api/friends/respond', async (req, res) => {
   try {
     const { reqId, action } = req.body;
     if (action === 'accepted') {
-      await db.run('UPDATE friend_requests SET status = ? WHERE id = ?', ['accepted', reqId]);
+      await pool.query('UPDATE friend_requests SET status = $1 WHERE id = $2', ['accepted', reqId]);
     } else {
-      await db.run('DELETE FROM friend_requests WHERE id = ?', [reqId]);
+      await pool.query('DELETE FROM friend_requests WHERE id = $1', [reqId]);
     }
     broadcastSync();
     res.json({ ok: true });
@@ -223,20 +246,20 @@ app.post('/api/friends/respond', async (req, res) => {
 app.post('/api/dms', async (req, res) => {
   try {
     const { user1Id, user2Id } = req.body;
-    const friend = await db.get(
-      'SELECT id FROM friend_requests WHERE status = ? AND ((from_user_id = ? AND to_user_id = ?) OR (from_user_id = ? AND to_user_id = ?))',
-      ['accepted', user1Id, user2Id, user2Id, user1Id]
+    const friendRes = await pool.query(
+      'SELECT id FROM friend_requests WHERE status = $1 AND ((from_user_id = $2 AND to_user_id = $3) OR (from_user_id = $3 AND to_user_id = $2))',
+      ['accepted', user1Id, user2Id]
     );
-    if (!friend) return res.status(403).json({ error: 'You must be friends first to DM.' });
+    if (friendRes.rows.length === 0) return res.status(403).json({ error: 'You must be friends first to DM.' });
 
-    const existing = await db.get(
-      'SELECT id FROM dms WHERE (user1_id = ? AND user2_id = ?) OR (user1_id = ? AND user2_id = ?)',
-      [user1Id, user2Id, user2Id, user1Id]
+    const existingRes = await pool.query(
+      'SELECT id FROM dms WHERE (user1_id = $1 AND user2_id = $2) OR (user1_id = $2 AND user2_id = $1)',
+      [user1Id, user2Id]
     );
-    if (existing) return res.json({ id: existing.id });
+    if (existingRes.rows.length > 0) return res.json({ id: existingRes.rows[0].id });
 
     const id = uid('dm');
-    await db.run('INSERT INTO dms (id, user1_id, user2_id, last_activity) VALUES (?, ?, ?, ?)', [id, user1Id, user2Id, Date.now()]);
+    await pool.query('INSERT INTO dms (id, user1_id, user2_id, last_activity) VALUES ($1, $2, $3, $4)', [id, user1Id, user2Id, Date.now()]);
     broadcastSync();
     res.json({ id });
   } catch (err) {
@@ -247,15 +270,15 @@ app.post('/api/dms', async (req, res) => {
 app.post('/api/messages', async (req, res) => {
   try {
     const { channelId, dmId, authorId, content, replyToId, attachment } = req.body;
-    const hasFriend = await db.get(
-      'SELECT id FROM friend_requests WHERE status = ? AND (from_user_id = ? OR to_user_id = ?)',
-      ['accepted', authorId, authorId]
+    const hasFriendRes = await pool.query(
+      'SELECT id FROM friend_requests WHERE status = $1 AND (from_user_id = $2 OR to_user_id = $2)',
+      ['accepted', authorId]
     );
-    if (!hasFriend) return res.status(403).json({ error: 'Add at least 1 friend before chatting.' });
+    if (hasFriendRes.rows.length === 0) return res.status(403).json({ error: 'Add at least 1 friend before chatting.' });
 
     const id = uid('m');
-    await db.run(
-      'INSERT INTO messages (id, channel_id, dm_id, author_id, content, timestamp, edited, pinned, reply_to_id, attachment_json, reactions_json) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)',
+    await pool.query(
+      'INSERT INTO messages (id, channel_id, dm_id, author_id, content, timestamp, edited, pinned, reply_to_id, attachment_json, reactions_json) VALUES ($1, $2, $3, $4, $5, $6, FALSE, FALSE, $7, $8, $9)',
       [id, channelId || null, dmId || null, authorId, content || '', Date.now(), replyToId || null, attachment ? JSON.stringify(attachment) : null, '{}']
     );
     broadcastSync();
@@ -268,9 +291,9 @@ app.post('/api/messages', async (req, res) => {
 app.put('/api/messages/:id', async (req, res) => {
   try {
     const { content, edited, pinned, reactions } = req.body;
-    await db.run(
-      'UPDATE messages SET content = ?, edited = ?, pinned = ?, reactions_json = ? WHERE id = ?',
-      [content, edited ? 1 : 0, pinned ? 1 : 0, JSON.stringify(reactions || {}), req.params.id]
+    await pool.query(
+      'UPDATE messages SET content = $1, edited = $2, pinned = $3, reactions_json = $4 WHERE id = $5',
+      [content, Boolean(edited), Boolean(pinned), JSON.stringify(reactions || {}), req.params.id]
     );
     broadcastSync();
     res.json({ ok: true });
@@ -281,7 +304,7 @@ app.put('/api/messages/:id', async (req, res) => {
 
 app.delete('/api/messages/:id', async (req, res) => {
   try {
-    await db.run('DELETE FROM messages WHERE id = ?', [req.params.id]);
+    await pool.query('DELETE FROM messages WHERE id = $1', [req.params.id]);
     broadcastSync();
     res.json({ ok: true });
   } catch (err) {
@@ -291,9 +314,9 @@ app.delete('/api/messages/:id', async (req, res) => {
 
 initDb().then(() => {
   server.listen(PORT, () => {
-    console.log(`NovaChat server + SQLite DB running on http://localhost:${PORT}`);
+    console.log(`NovaChat + Aiven PostgreSQL running on http://localhost:${PORT}`);
   });
 }).catch((err) => {
-  console.error('Failed to initialize SQLite database:', err);
+  console.error('Failed to connect to Aiven PostgreSQL:', err);
   process.exit(1);
 });

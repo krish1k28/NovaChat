@@ -1,0 +1,2756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaChat — Private • Secure • Encrypted | Nova Ltd.</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>try { tailwind.config = { darkMode: "class" }; } catch(e) {}</script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-rail: #F1F5F9;
+      --bg-sidebar: #F8FAFC;
+      --bg-main: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-hover: #EFF6FF;
+      --bg-active: #DBEAFE;
+      --bg-input: #F8FAFC;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-soft: #EFF6FF;
+      --badge-bg: #F1F5F9;
+      --code-bg: #F1F5F9;
+      --dot-grid: radial-gradient(#CBD5E1 1px, transparent 1px);
+    }
+
+    html.dark {
+      --bg-rail: #090D16;
+      --bg-sidebar: #0F1624;
+      --bg-main: #131B2E;
+      --bg-elevated: #1A243B;
+      --bg-hover: #1E293B;
+      --bg-active: #1E3A8A;
+      --bg-input: #0F1624;
+      --border: #1E293B;
+      --border-strong: #334155;
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --badge-bg: #1E293B;
+      --code-bg: #0B1120;
+      --dot-grid: radial-gradient(#1E293B 1px, transparent 1px);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .bg-rail { background-color: var(--bg-rail); }
+    .bg-sidebar { background-color: var(--bg-sidebar); }
+    .bg-main { background-color: var(--bg-main); }
+    .bg-elevated { background-color: var(--bg-elevated); }
+    .bg-input-surface { background-color: var(--bg-input); }
+    .border-theme { border-color: var(--border); }
+    .border-theme-strong { border-color: var(--border-strong); }
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-muted-theme { color: var(--text-muted); }
+
+    .dot-pattern {
+      background-image: var(--dot-grid);
+      background-size: 20px 20px;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Server icon pill indicator */
+    .server-btn { position: relative; transition: all 0.16s ease; }
+    .server-btn::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 0;
+      border-radius: 0 4px 4px 0;
+      background-color: var(--accent);
+      transition: height 0.16s ease;
+    }
+    .server-btn:hover::before { height: 18px; }
+    .server-btn.active::before { height: 32px; }
+    .server-btn.active { border-radius: 14px !important; }
+
+    /* Message hover actions */
+    .msg-row:hover { background-color: var(--bg-hover); }
+    .msg-actions { opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }
+    .msg-row:hover .msg-actions, .msg-row:focus-within .msg-actions, .msg-row.msg-selected .msg-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Inline code & blocks */
+    .msg-content code {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+      font-size: 0.84em;
+    }
+    .msg-content pre {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 0.75rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.82em;
+      margin: 0.4rem 0;
+    }
+    .msg-content pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    /* Nova stylized italic N logo */
+    .nova-n-logo {
+      font-style: italic;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+    }
+
+    @media (max-width: 768px) {
+      .mobile-drawer-closed { transform: translateX(-100%); }
+      .mobile-drawer-open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body class="antialiased select-none sm:select-auto">
+  <!-- Auth Gate Overlay (Shown when not signed in) -->
+  <div id="auth-screen" class="hidden fixed inset-0 z-50 bg-rail dot-pattern flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-elevated border border-theme rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-5 border-b border-theme bg-sidebar flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-theme shadow-sm flex items-center justify-center">
+            <span class="nova-n-logo text-xl text-blue-600 dark:text-blue-400">N</span>
+          </div>
+          <div>
+            <h1 class="font-bold text-base text-main">NovaChat</h1>
+            <p class="text-xs text-muted-theme">Simple, private chat for everyone</p>
+          </div>
+        </div>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-tech bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800">Nova Ltd.</span>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-sidebar border border-theme">
+          <button id="auth-tab-signup" type="button" class="py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-colors">Create Account</button>
+          <button id="auth-tab-signin" type="button" class="py-2 rounded-lg text-xs font-semibold text-sub hover:text-main transition-colors">Sign In</button>
+        </div>
+
+        <!-- Sign Up Form -->
+        <form id="auth-form-signup" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-sub mb-1">Full Name</label>
+              <input name="name" required placeholder="e.g., Aarav Mehta" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sub mb-1">Pick a Username (no spaces)</label>
+              <input name="handle" required placeholder="aarav" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-sub mb-1">Password</label>
+            <input name="password" type="password" required minlength="4" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors">Create Account &amp; Enter NovaChat</button>
+        </form>
+
+        <!-- Sign In Form -->
+        <form id="auth-form-signin" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-sub mb-1">Username (@handle)</label>
+            <input name="handle" required placeholder="e.g., aarav" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-sub mb-1">Password</label>
+            <input name="password" type="password" required placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors">Sign In</button>
+          <div id="auth-saved-accounts" class="pt-2 border-t border-theme space-y-1.5"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Root -->
+  <div id="app" class="flex h-full w-full overflow-hidden relative">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobile-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-30 hidden md:hidden"></div>
+
+    <!-- Left Navigation Wrapper (Server Rail + Channel Sidebar) -->
+    <div id="left-nav-drawer" class="fixed md:static inset-y-0 left-0 z-40 flex h-full max-w-[92vw] transition-transform duration-200 ease-out mobile-drawer-closed md:translate-x-0">
+      <!-- Column 1: Server Rail -->
+      <aside class="w-[70px] shrink-0 bg-rail border-r border-theme flex flex-col items-center py-3 gap-2.5 overflow-y-auto">
+        <!-- Home / DMs (Nova Logo) -->
+        <button id="btn-dm-home" title="Direct Messages — NovaChat" class="server-btn w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-theme shadow-sm flex items-center justify-center text-slate-900 dark:text-white hover:rounded-[14px] relative">
+          <span class="nova-n-logo text-xl text-blue-600 dark:text-blue-400">N</span>
+          <span id="dm-unread-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <div class="w-8 h-[1px] bg-slate-300 dark:bg-slate-700 my-0.5"></div>
+
+        <!-- Dynamic Server List -->
+        <div id="server-rail-list" class="flex flex-col items-center gap-2.5 w-full"></div>
+
+        <!-- Add / Join Server -->
+        <button id="btn-open-create-server" title="Create or Join Workspace" class="w-12 h-12 rounded-2xl border border-dashed border-theme-strong text-muted-theme hover:text-blue-600 hover:border-blue-500 hover:bg-blue-50/60 dark:hover:bg-blue-950/40 flex items-center justify-center transition-all">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+        </button>
+
+        <div class="mt-auto pt-2 flex flex-col items-center gap-2">
+          <button id="btn-open-db-rail" title="NovaDB Inspector (IndexedDB)" class="w-10 h-10 rounded-xl bg-elevated border border-theme text-muted-theme hover:text-blue-600 flex items-center justify-center transition-colors">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Column 2: Channel / DM Sidebar -->
+      <aside class="w-[236px] sm:w-[248px] shrink-0 bg-sidebar border-r border-theme flex flex-col h-full">
+        <!-- Sidebar Top Header -->
+        <div id="sidebar-header" class="h-13 min-h-[52px] px-3.5 border-b border-theme flex items-center justify-between gap-2 bg-elevated/60">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="flex items-center gap-1 shrink-0" aria-hidden="true">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-400/90"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400/90"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/90"></span>
+            </div>
+            <h2 id="sidebar-title" class="font-bold text-sm truncate text-main">Nova HQ</h2>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="btn-sidebar-action" title="Create Channel" class="p-1.5 rounded-lg text-muted-theme hover:text-main hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-server-info" title="Workspace Info & Invite" class="p-1.5 rounded-lg text-muted-theme hover:text-main hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="shield-check" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- E2EE Tag Strip -->
+        <div class="px-3 py-1.5 border-b border-theme bg-rail/50 flex items-center justify-between">
+          <span id="sidebar-subtitle" class="font-mono-tech text-[10px] uppercase tracking-wider text-muted-theme truncate">Private • Secure • Encrypted</span>
+          <span class="inline-flex items-center gap-1 font-mono-tech text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>E2EE
+          </span>
+        </div>
+
+        <!-- Channels / DMs Scrollable List -->
+        <div id="sidebar-list" class="flex-1 overflow-y-auto px-2 py-3 space-y-4"></div>
+
+        <!-- Active Voice / Huddle Dock (shown when connected to voice) -->
+        <div id="voice-dock" class="hidden border-t border-theme bg-emerald-50/70 dark:bg-emerald-950/30 px-3 py-2.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Voice Connected</span>
+              </div>
+              <div id="voice-channel-name" class="text-[11px] text-sub truncate font-mono-tech">Standup Lounge</div>
+            </div>
+            <button id="btn-leave-voice" title="Disconnect" class="p-1.5 rounded-lg bg-rose-100 text-rose-600 hover:bg-rose-200 dark:bg-rose-950 dark:text-rose-400 transition-colors">
+              <i data-lucide="phone-off" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="voice-participants-mini" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+
+        <!-- Bottom User Control Bar -->
+        <div class="border-t border-theme bg-elevated p-2.5 flex items-center justify-between gap-2">
+          <button id="btn-open-profile-modal" class="flex items-center gap-2.5 min-w-0 flex-1 text-left p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <div class="relative shrink-0">
+              <div id="current-user-avatar" class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-sm">AM</div>
+              <span id="current-user-status-dot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 bg-emerald-500"></span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div id="current-user-name" class="text-xs font-semibold text-main truncate">Aarav Mehta</div>
+              <div id="current-user-handle" class="text-[11px] text-muted-theme font-mono-tech truncate">@aarav • online</div>
+            </div>
+          </button>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button id="btn-toggle-mic" title="Toggle Microphone" class="p-1.5 rounded-lg text-sub hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-toggle-deafen" title="Toggle Deafen" class="p-1.5 rounded-lg text-sub hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="headphones" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-open-account-switcher" title="Switch / Create Account" class="p-1.5 rounded-lg text-sub hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-logout" title="Log Out" class="p-1.5 rounded-lg text-sub hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Column 3: Main Chat Workspace -->
+    <main class="flex-1 flex flex-col min-w-0 bg-main h-full relative">
+      <!-- Top Bar -->
+      <header class="h-13 min-h-[52px] px-3 sm:px-4 border-b border-theme flex items-center justify-between gap-2 bg-elevated/90 backdrop-blur-sm z-10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="btn-mobile-menu" class="md:hidden p-1.5 rounded-lg border border-theme text-sub hover:text-main" title="Open Channels">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <span id="header-channel-icon" class="text-blue-600 dark:text-blue-400 shrink-0">
+            <i data-lucide="hash" class="w-5 h-5"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="header-channel-name" class="font-bold text-sm sm:text-base text-main truncate">general</h1>
+              <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60">
+                <i data-lucide="lock" class="w-3 h-3"></i> Private &amp; Locked
+              </span>
+            </div>
+            <p id="header-channel-topic" class="text-[11px] text-muted-theme truncate hidden sm:block">General team sync for Nova Ltd. — Lightweight, private, secure.</p>
+          </div>
+        </div>
+
+        <!-- Top Right Controls -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Search Messages -->
+          <div class="relative hidden sm:block">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-muted-theme absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="input-search-messages" type="text" placeholder="Search messages..." class="w-36 lg:w-48 pl-8 pr-7 py-1.5 text-xs rounded-lg bg-input-surface border border-theme text-main placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all" />
+            <button id="btn-clear-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-muted-theme hover:text-main" title="Clear search">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+
+          <!-- Pinned Messages -->
+          <button id="btn-toggle-pins" title="Pinned Messages" class="relative p-2 rounded-lg text-sub hover:text-main hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="pin" class="w-4 h-4"></i>
+            <span id="pin-count-badge" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-blue-600"></span>
+          </button>
+
+          <!-- Quick Help Button -->
+          <button id="btn-open-help" title="How to Use NovaChat" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-theme bg-input-surface hover:border-blue-400 text-xs font-semibold text-main transition-colors">
+            <i data-lucide="help-circle" class="w-4 h-4 text-blue-600"></i>
+            <span class="hidden sm:inline">Help</span>
+          </button>
+
+          <!-- Database Status Pill -->
+          <button id="btn-open-db-header" title="View Saved Data" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-theme bg-input-surface hover:border-blue-400 text-xs font-medium text-sub transition-colors">
+            <span id="db-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="db-status-label">Saved</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button id="btn-toggle-theme" title="Switch Light / Dark Mode" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-sub hover:text-main hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Member List Toggle -->
+          <button id="btn-toggle-members" title="Toggle Member List" class="p-2 rounded-lg text-sub hover:text-main hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Search Bar (shown only on small screens) -->
+      <div class="sm:hidden px-3 py-2 border-b border-theme bg-sidebar flex items-center gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-muted-theme absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+          <input id="input-search-mobile" type="text" placeholder="Search in channel..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-elevated border border-theme text-main focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
+      <!-- Messages Feed -->
+      <div id="messages-scroll" class="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-1 dot-pattern">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Typing Indicator Bar -->
+      <div id="typing-indicator" class="hidden px-5 py-1 text-xs text-muted-theme flex items-center gap-2 bg-main/90">
+        <span class="inline-flex gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce" style="animation-delay:0.12s"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce" style="animation-delay:0.24s"></span>
+        </span>
+        <span id="typing-text" class="font-medium">Neon AI is thinking...</span>
+      </div>
+
+      <!-- Composer Area -->
+      <div class="px-3 sm:px-5 pb-4 pt-2 bg-main border-t border-theme/60">
+        <!-- Reply / Attachment Preview Bar -->
+        <div id="composer-reply-bar" class="hidden mb-2 px-3 py-1.5 rounded-lg bg-sidebar border border-theme flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="corner-up-left" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+            <span class="text-muted-theme">Replying to</span>
+            <span id="reply-target-author" class="font-semibold text-main shrink-0"></span>
+            <span id="reply-target-preview" class="text-sub truncate"></span>
+          </div>
+          <button id="btn-cancel-reply" class="text-muted-theme hover:text-main p-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>
+
+        <div id="composer-attachment-bar" class="hidden mb-2 px-3 py-2 rounded-lg bg-sidebar border border-theme flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="attachment-thumb" src="" alt="" class="hidden w-10 h-10 rounded object-cover border border-theme" />
+            <i id="attachment-file-icon" data-lucide="file-text" class="w-5 h-5 text-blue-600 shrink-0"></i>
+            <div class="min-w-0">
+              <div id="attachment-name" class="text-xs font-medium text-main truncate"></div>
+              <div id="attachment-size" class="text-[10px] text-muted-theme font-mono-tech"></div>
+            </div>
+          </div>
+          <button id="btn-remove-attachment" class="text-muted-theme hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+
+        <!-- Locked Banner (Add Friends to Chat) -->
+        <div id="composer-locked-bar" class="hidden flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-sidebar border border-theme">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="user-plus" class="w-4 h-4 text-blue-600 shrink-0"></i>
+            <span id="composer-locked-text" class="text-xs text-sub truncate">Add at least 1 friend to start chatting in NovaChat.</span>
+          </div>
+          <button id="btn-locked-add-friend" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0 transition-colors">Add Friends</button>
+        </div>
+
+        <!-- Input Box -->
+        <div id="composer-input-box" class="relative flex items-end gap-2 bg-input-surface border border-theme-strong rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-blue-500/25 focus-within:border-blue-500 transition-all shadow-sm">
+          <input id="input-file-upload" type="file" class="hidden" />
+          <button id="btn-attach-file" type="button" title="Attach Image or File" class="p-1.5 rounded-lg text-muted-theme hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors shrink-0">
+            <i data-lucide="paperclip" class="w-4 h-4"></i>
+          </button>
+
+          <textarea id="input-message" rows="1" placeholder="Type your message here and press Enter to send..." class="flex-1 bg-transparent resize-none text-base text-main placeholder:text-slate-400 focus:outline-none max-h-36 py-1.5 leading-relaxed"></textarea>
+
+          <div class="relative shrink-0 flex items-center gap-1">
+            <button id="btn-emoji-picker" type="button" title="Insert Emoji" class="p-1.5 rounded-lg text-muted-theme hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="smile" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-send-message" type="button" title="Send Message" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm">
+              <span class="hidden sm:inline">Send</span>
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Floating Emoji Popover -->
+          <div id="emoji-popover" class="hidden absolute bottom-14 right-0 sm:right-2 z-30 w-64 max-w-[calc(100vw-2rem)] p-2.5 rounded-xl bg-elevated border border-theme shadow-xl">
+            <div class="text-[10px] font-mono-tech uppercase text-muted-theme mb-1.5 px-1">Quick Reactions & Emoji</div>
+            <div id="emoji-grid" class="grid grid-cols-7 gap-1"></div>
+          </div>
+        </div>
+        <div class="hidden sm:flex items-center justify-between mt-1.5 px-1 text-[10px] text-muted-theme font-mono-tech">
+          <span>Enter to send • Shift+Enter for newline • Tip: mention @Neon for AI help</span>
+          <span class="hidden sm:inline">Nova Ltd. • Built in India</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Column 4: Member List Sidebar -->
+    <aside id="members-sidebar" class="hidden fixed lg:static inset-y-0 right-0 z-40 w-[248px] lg:w-[228px] max-w-[85vw] shrink-0 bg-sidebar border-l border-theme flex-col h-full shadow-2xl lg:shadow-none">
+      <div class="h-13 min-h-[52px] px-3.5 border-b border-theme flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-muted-theme">Members</span>
+        <div class="flex items-center gap-2">
+          <span id="members-online-count" class="text-[11px] font-mono-tech text-emerald-600 dark:text-emerald-400 font-medium">0 online</span>
+          <button id="btn-close-members" class="lg:hidden p-1 rounded-lg text-muted-theme hover:text-main" title="Close Members">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="members-list" class="flex-1 overflow-y-auto px-2.5 py-3 space-y-4"></div>
+    </aside>
+
+    <!-- Pinned Messages Drawer -->
+    <aside id="pins-drawer" class="hidden fixed sm:static inset-y-0 right-0 z-30 w-80 max-w-full bg-elevated border-l border-theme flex-col h-full shadow-xl sm:shadow-none">
+      <div class="h-13 min-h-[52px] px-4 border-b border-theme flex items-center justify-between">
+        <div class="flex items-center gap-2 font-bold text-sm text-main">
+          <i data-lucide="pin" class="w-4 h-4 text-blue-600"></i>
+          <span>Pinned Messages</span>
+        </div>
+        <button id="btn-close-pins" class="p-1 rounded-lg text-muted-theme hover:text-main"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="pins-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+    </aside>
+  </div>
+
+  <!-- Reusable Modal Backdrop -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div id="modal-card" class="w-full max-w-lg bg-elevated border border-theme rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-3.5 border-b border-theme flex items-center justify-between bg-sidebar">
+        <div class="flex items-center gap-2">
+          <span class="nova-n-logo text-base text-blue-600">N</span>
+          <h3 id="modal-title" class="font-bold text-sm text-main">Modal</h3>
+        </div>
+        <button id="btn-close-modal" class="p-1 rounded-lg text-muted-theme hover:text-main hover:bg-slate-200/60 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. WORKING DATABASE LAYER (IndexedDB + localStorage/Memory Fallback)
+      // =========================================================================
+      const DB_NAME = 'NovaChatDB';
+      const DB_VERSION = 4;
+      const STORES = ['users', 'servers', 'channels', 'messages', 'dms', 'friendRequests', 'meta'];
+
+      class NovaDatabase {
+        constructor() {
+          this.mode = 'sqlite-api';
+          this.ws = null;
+        }
+
+        async api(url, method = 'GET', body = null) {
+          const opts = { method, headers: { 'Content-Type': 'application/json' } };
+          if (body !== null) opts.body = JSON.stringify(body);
+          const res = await fetch(url, opts);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Server error');
+          return data;
+        }
+
+        async init() {
+          await this.api('/api/health');
+          try {
+            const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            this.ws = new WebSocket(`${proto}//${window.location.host}`);
+            this.ws.onmessage = async (ev) => {
+              try {
+                const msg = JSON.parse(ev.data);
+                if (msg.type === 'sync') {
+                  await loadFromDB();
+                  renderAll();
+                }
+              } catch {}
+            };
+          } catch {}
+          return 'sqlite-api';
+        }
+
+        async getAll(storeName) {
+          if (storeName === 'meta') {
+            try {
+              const raw = localStorage.getItem('novachat_session_meta');
+              return raw ? JSON.parse(raw) : [];
+            } catch { return []; }
+          }
+          const st = await this.api('/api/state');
+          return st[storeName] || [];
+        }
+
+        async put(storeName, item) {
+          if (storeName === 'meta') {
+            try {
+              const arr = await this.getAll('meta');
+              const idx = arr.findIndex((x) => x.key === item.key);
+              if (idx >= 0) arr[idx] = item; else arr.push(item);
+              localStorage.setItem('novachat_session_meta', JSON.stringify(arr));
+            } catch {}
+            return item;
+          }
+          if (storeName === 'users') {
+            if (state.users.some((u) => u.id === item.id)) {
+              await this.api('/api/users/' + encodeURIComponent(item.id), 'PUT', item);
+            } else {
+              const r = await this.api('/api/auth/signup', 'POST', item);
+              return r.user;
+            }
+            return item;
+          }
+          if (storeName === 'servers') {
+            await this.api('/api/servers', 'POST', { ...item, ownerId: state.currentUserId });
+            return item;
+          }
+          if (storeName === 'channels') {
+            await this.api('/api/channels', 'POST', item);
+            return item;
+          }
+          if (storeName === 'friendRequests') {
+            const existing = state.friendRequests.find((r) => r.id === item.id);
+            if (existing) {
+              await this.api('/api/friends/respond', 'POST', { reqId: item.id, action: item.status });
+            } else {
+              await this.api('/api/friends/request', 'POST', { fromUserId: item.fromUserId, toUserId: item.toUserId });
+            }
+            return item;
+          }
+          if (storeName === 'dms') {
+            await this.api('/api/dms', 'POST', { user1Id: item.participantIds[0], user2Id: item.participantIds[1] });
+            return item;
+          }
+          if (storeName === 'messages') {
+            const existing = state.messages.find((m) => m.id === item.id);
+            if (existing) {
+              await this.api('/api/messages/' + encodeURIComponent(item.id), 'PUT', item);
+            } else {
+              await this.api('/api/messages', 'POST', item);
+            }
+            return item;
+          }
+          return item;
+        }
+
+        async delete(storeName, key) {
+          if (storeName === 'friendRequests') {
+            await this.api('/api/friends/respond', 'POST', { reqId: key, action: 'declined' });
+          } else if (storeName === 'messages') {
+            await this.api('/api/messages/' + encodeURIComponent(key), 'DELETE');
+          } else if (storeName === 'users') {
+            await this.api('/api/users/' + encodeURIComponent(key), 'DELETE');
+          }
+          return true;
+        }
+
+        async clearAll() { return true; }
+        async bulkSeed() { return true; }
+      }
+
+      const db = new NovaDatabase();
+
+      // =========================================================================
+      // 2. SEED DATA (Grounded in Nova Ltd. — https://nova-in.pages.dev/)
+      // =========================================================================
+      function createSeedData() {
+        return {
+          users: [],
+          servers: [],
+          channels: [],
+          messages: [],
+          dms: [],
+          friendRequests: [],
+          meta: [
+            { key: 'currentUserId', value: null },
+            { key: 'theme', value: 'light' },
+            { key: 'viewMode', value: 'server' },
+            { key: 'activeServerId', value: null },
+            { key: 'activeChannelId', value: null },
+            { key: 'activeDmId', value: null }
+          ]
+        };
+      }
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        users: [],
+        servers: [],
+        channels: [],
+        messages: [],
+        dms: [],
+        friendRequests: [],
+        currentUserId: null,
+        theme: 'light',
+        viewMode: 'server',
+        activeServerId: null,
+        activeChannelId: null,
+        activeDmId: null,
+        searchQuery: '',
+        replyToId: null,
+        editingMessageId: null,
+        pendingAttachment: null,
+        showMembers: (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true),
+        showPins: false,
+        voiceChannelId: null,
+        micMuted: false,
+        deafened: false
+      };
+
+      const EMOJIS = ['👍', '🚀', '🔥', '🔒', '⚡', '❤️', '😂', '🎉', '👀', '✅', '🦀', '✨', '🎨', '🤝'];
+
+      // =========================================================================
+      // 4. UTILITIES (Safe Escaping, Markdown, Web Audio Chime, Toasts)
+      // =========================================================================
+      function uid(prefix) {
+        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatMarkdown(text) {
+        let s = escapeHtml(text);
+        s = s.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
+        s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+        s = s.replace(/(@[\w-]+)/g, '<span class="px-1 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 font-medium">$1</span>');
+        const parts = s.split(/(<pre>[\s\S]*?<\/pre>)/g);
+        return parts.map((p) => (p.startsWith('<pre>') ? p : p.replace(/\n/g, '<br>'))).join('');
+      }
+
+      function formatTime(ts) {
+        const d = new Date(ts);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      function playChime(type) {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          const now = ctx.currentTime;
+          if (type === 'join') {
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.12);
+          } else if (type === 'leave') {
+            osc.frequency.setValueAtTime(493.88, now);
+            osc.frequency.exponentialRampToValueAtTime(349.23, now + 0.14);
+          } else {
+            osc.frequency.setValueAtTime(587.33, now);
+          }
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } catch {}
+      }
+
+      function showToast(msg, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const colors = tone === 'error'
+          ? 'bg-rose-600 text-white'
+          : tone === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-slate-900 dark:bg-blue-600 text-white';
+        el.className = `pointer-events-auto px-3.5 py-2 rounded-xl text-xs font-medium shadow-lg flex items-center gap-2 transition-all duration-200 ${colors}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 2600);
+      }
+
+      function getUser(id) {
+        return state.users.find((u) => u.id === id) || {
+          id: 'unknown', name: 'Unknown User', handle: 'user', role: 'Member',
+          group: 'Offline', avatarColor: '#64748B', initials: '?', status: 'offline', bio: '', isBot: false
+        };
+      }
+
+      function statusColor(status) {
+        if (status === 'online') return 'bg-emerald-500';
+        if (status === 'idle') return 'bg-amber-400';
+        if (status === 'dnd') return 'bg-rose-500';
+        return 'bg-slate-400';
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      // =========================================================================
+      // 5. PERSISTENCE HELPERS
+      // =========================================================================
+      async function saveMeta(key, value) {
+        await db.put('meta', { key, value });
+      }
+
+      async function loadFromDB() {
+        // Load persisted tables directly (starts empty until user creates accounts/servers)
+        state.users = await db.getAll('users');
+        state.servers = await db.getAll('servers');
+        state.channels = await db.getAll('channels');
+        state.messages = (await db.getAll('messages')).sort((a, b) => a.timestamp - b.timestamp);
+        state.dms = await db.getAll('dms');
+        state.friendRequests = await db.getAll('friendRequests');
+        const metaRows = await db.getAll('meta');
+        const metaMap = Object.fromEntries(metaRows.map((m) => [m.key, m.value]));
+
+        if (metaMap.currentUserId && state.users.some((u) => u.id === metaMap.currentUserId)) {
+          state.currentUserId = metaMap.currentUserId;
+        } else {
+          state.currentUserId = null;
+        }
+        state.theme = metaMap.theme === 'dark' ? 'dark' : 'light';
+        state.viewMode = metaMap.viewMode === 'dm' ? 'dm' : 'server';
+        if (metaMap.activeServerId && state.servers.some((s) => s.id === metaMap.activeServerId)) {
+          state.activeServerId = metaMap.activeServerId;
+        } else {
+          state.activeServerId = state.servers.length ? state.servers[0].id : null;
+        }
+        if (metaMap.activeChannelId && state.channels.some((c) => c.id === metaMap.activeChannelId)) {
+          state.activeChannelId = metaMap.activeChannelId;
+        } else {
+          const firstCh = state.channels.find((c) => c.serverId === state.activeServerId && c.type === 'text');
+          state.activeChannelId = firstCh ? firstCh.id : null;
+        }
+        if (metaMap.activeDmId && state.dms.some((d) => d.id === metaMap.activeDmId)) {
+          state.activeDmId = metaMap.activeDmId;
+        } else if (state.dms.length) {
+          state.activeDmId = state.dms[0].id;
+        }
+      }
+
+      // =========================================================================
+      // 6. RENDERING
+      // =========================================================================
+      function applyTheme() {
+        const root = document.documentElement;
+        if (state.theme === 'dark') {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+        const icon = document.getElementById('theme-icon');
+        if (icon) {
+          icon.setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+        }
+      }
+
+      function updateDbBadge() {
+        const label = document.getElementById('db-status-label');
+        const dot = document.getElementById('db-status-dot');
+        const total = state.messages.length + state.servers.length + state.channels.length + state.users.length + state.friendRequests.length;
+        if (label) {
+          const engine = db.mode === 'indexeddb' ? 'IndexedDB' : db.mode === 'localstorage' ? 'LocalDB' : 'MemDB';
+          label.textContent = `Saved (${total})`;
+        }
+        if (dot) {
+          dot.className = 'w-2 h-2 rounded-full ' + (db.mode === 'memory' ? 'bg-amber-500' : 'bg-emerald-500');
+        }
+      }
+
+      function renderServerRail() {
+        const dmBtn = document.getElementById('btn-dm-home');
+        if (dmBtn) {
+          dmBtn.classList.toggle('active', state.viewMode === 'dm');
+        }
+        const pendingIn = state.friendRequests.filter((r) => r.toUserId === state.currentUserId && r.status === 'pending').length;
+        const badgeEl = document.getElementById('dm-unread-badge');
+        if (badgeEl) {
+          badgeEl.textContent = String(pendingIn);
+          badgeEl.classList.toggle('hidden', pendingIn === 0);
+        }
+        const container = document.getElementById('server-rail-list');
+        if (!container) return;
+        container.innerHTML = state.servers.map((srv) => {
+          const isActive = state.viewMode === 'server' && state.activeServerId === srv.id;
+          return `
+            <button data-action="select-server" data-server-id="${escapeHtml(srv.id)}" title="${escapeHtml(srv.name)}"
+              class="server-btn ${isActive ? 'active ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-slate-900' : ''} w-12 h-12 rounded-2xl hover:rounded-[14px] text-white font-bold text-xs flex items-center justify-center shadow-sm transition-all"
+              style="background-color: ${escapeHtml(srv.iconBg || '#2563EB')}">
+              ${escapeHtml(srv.shortName || srv.name.slice(0, 2).toUpperCase())}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderSidebar() {
+        const titleEl = document.getElementById('sidebar-title');
+        const subEl = document.getElementById('sidebar-subtitle');
+        const listEl = document.getElementById('sidebar-list');
+        const actionBtn = document.getElementById('btn-sidebar-action');
+        if (!listEl) return;
+
+        if (state.viewMode === 'dm') {
+          if (titleEl) titleEl.textContent = 'Direct Messages';
+          if (subEl) subEl.textContent = 'Encrypted 1:1 Chats';
+          if (actionBtn) actionBtn.title = 'Start New DM';
+
+          const myDms = state.dms.filter((d) => d.participantIds.includes(state.currentUserId));
+          const pendingIn = state.friendRequests.filter((r) => r.toUserId === state.currentUserId && r.status === 'pending').length;
+          listEl.innerHTML = `
+            <button data-action="open-friends" class="w-full flex items-center justify-between px-2.5 py-2 mb-3 rounded-xl bg-elevated border border-theme hover:border-blue-400 text-xs font-semibold text-main transition-colors shadow-sm">
+              <span class="flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+                <span>Friends &amp; Requests</span>
+              </span>
+              ${pendingIn > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-mono-tech font-bold">${pendingIn}</span>` : ''}
+            </button>
+            <div class="px-2 text-[10px] font-mono-tech font-semibold uppercase tracking-wider text-muted-theme mb-1.5">Conversations (${myDms.length})</div>
+            <div class="space-y-1">
+              ${myDms.map((dm) => {
+                const otherId = dm.participantIds.find((id) => id !== state.currentUserId) || state.currentUserId;
+                const u = getUser(otherId);
+                const active = state.activeDmId === dm.id;
+                return `
+                  <button data-action="select-dm" data-dm-id="${escapeHtml(dm.id)}"
+                    class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors ${active ? 'bg-blue-600 text-white shadow-sm' : 'hover:bg-slate-200/60 dark:hover:bg-slate-800/80 text-sub'}">
+                    <div class="relative shrink-0">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                      <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 ${active ? 'border-blue-600' : 'border-white dark:border-slate-900'} ${statusColor(u.status)}"></span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-semibold truncate ${active ? 'text-white' : 'text-main'}">${escapeHtml(u.name)}</div>
+                      <div class="text-[10px] truncate ${active ? 'text-blue-100' : 'text-muted-theme'}">${escapeHtml(u.role)}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          const srv = state.servers.find((s) => s.id === state.activeServerId) || state.servers[0];
+          if (titleEl) titleEl.textContent = srv ? srv.name : 'No Workspace';
+          if (subEl) subEl.textContent = srv ? 'Private • Secure • Encrypted' : 'Start from scratch';
+          if (actionBtn) actionBtn.title = srv ? 'Create Channel' : 'Create Workspace';
+
+          if (!srv) {
+            listEl.innerHTML = `
+              <div class="p-3 rounded-xl bg-elevated border border-theme text-center space-y-2.5 mt-2">
+                <div class="text-xs font-semibold text-main">No servers yet</div>
+                <p class="text-[11px] text-muted-theme">Create your first server to organize text &amp; voice channels.</p>
+                <button data-action="open-create-server" class="w-full py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Create Server</button>
+              </div>
+            `;
+          } else {
+            const srvChannels = state.channels.filter((c) => c.serverId === srv.id);
+            const categories = [...new Set(srvChannels.map((c) => c.category || 'CHANNELS'))];
+
+          listEl.innerHTML = categories.map((cat) => {
+            const items = srvChannels.filter((c) => (c.category || 'CHANNELS') === cat);
+            return `
+              <div>
+                <div class="px-2 mb-1 flex items-center justify-between text-[10px] font-mono-tech font-semibold uppercase tracking-wider text-muted-theme">
+                  <span>${escapeHtml(cat)}</span>
+                  <span>${items.length}</span>
+                </div>
+                <div class="space-y-0.5">
+                  ${items.map((ch) => {
+                    const isText = ch.type === 'text';
+                    const active = isText ? state.activeChannelId === ch.id : state.voiceChannelId === ch.id;
+                    return `
+                      <button data-action="${isText ? 'select-channel' : 'join-voice'}" data-channel-id="${escapeHtml(ch.id)}"
+                        class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 font-semibold' : 'text-sub hover:bg-slate-200/60 dark:hover:bg-slate-800/70 hover:text-main'}">
+                        <span class="flex items-center gap-2 min-w-0">
+                          <i data-lucide="${isText ? 'hash' : 'volume-2'}" class="w-4 h-4 shrink-0 ${active ? 'text-blue-600 dark:text-blue-400' : 'text-muted-theme'}"></i>
+                          <span class="truncate">${escapeHtml(ch.name)}</span>
+                        </span>
+                        ${!isText && active ? '<span class="text-[10px] font-mono-tech text-emerald-600 dark:text-emerald-400">LIVE</span>' : ''}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('') || '<div class="px-2 py-4 text-xs text-muted-theme text-center font-mono-tech">No channels yet. Click + above to create one.</div>';
+          }
+        }
+
+        const voiceDock = document.getElementById('voice-dock');
+        if (voiceDock) {
+          if (state.voiceChannelId) {
+            const vCh = state.channels.find((c) => c.id === state.voiceChannelId);
+            voiceDock.classList.remove('hidden');
+            document.getElementById('voice-channel-name').textContent = vCh ? vCh.name : 'Voice Room';
+            const me = getUser(state.currentUserId);
+            const peer = state.users.find((u) => u.id !== state.currentUserId && u.status === 'online');
+            const participants = peer ? [me, peer] : [me];
+            document.getElementById('voice-participants-mini').innerHTML = participants.map((p) => `
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 border border-emerald-200 dark:border-emerald-800 text-[10px] font-medium text-main">
+                <span class="w-2 h-2 rounded-full" style="background-color:${escapeHtml(p.avatarColor)}"></span>
+                ${escapeHtml(p.name.split(' ')[0])}
+                ${p.id === state.currentUserId && state.micMuted ? '<span class="text-rose-500">(muted)</span>' : ''}
+              </span>
+            `).join('');
+          } else {
+            voiceDock.classList.add('hidden');
+          }
+        }
+      }
+
+      function renderUserBar() {
+        const me = getUser(state.currentUserId);
+        const av = document.getElementById('current-user-avatar');
+        const dot = document.getElementById('current-user-status-dot');
+        const name = document.getElementById('current-user-name');
+        const handle = document.getElementById('current-user-handle');
+        if (av) {
+          av.style.backgroundColor = me.avatarColor;
+          av.textContent = me.initials;
+        }
+        if (dot) dot.className = `absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 ${statusColor(me.status)}`;
+        if (name) name.textContent = me.name;
+        if (handle) handle.textContent = `@${me.handle} • ${me.status}`;
+
+        const micBtn = document.getElementById('btn-toggle-mic');
+        const deafBtn = document.getElementById('btn-toggle-deafen');
+        if (micBtn) {
+          micBtn.innerHTML = `<i data-lucide="${state.micMuted ? 'mic-off' : 'mic'}" class="w-4 h-4 ${state.micMuted ? 'text-rose-500' : ''}"></i>`;
+        }
+        if (deafBtn) {
+          deafBtn.innerHTML = `<i data-lucide="${state.deafened ? 'volume-x' : 'headphones'}" class="w-4 h-4 ${state.deafened ? 'text-rose-500' : ''}"></i>`;
+        }
+      }
+
+      function getActiveMessages() {
+        let list = [];
+        if (state.viewMode === 'dm') {
+          list = state.messages.filter((m) => m.dmId === state.activeDmId);
+        } else {
+          list = state.messages.filter((m) => m.channelId === state.activeChannelId);
+        }
+        if (state.searchQuery.trim()) {
+          const q = state.searchQuery.trim().toLowerCase();
+          list = list.filter((m) => {
+            const author = getUser(m.authorId);
+            return m.content.toLowerCase().includes(q) || author.name.toLowerCase().includes(q);
+          });
+        }
+        return list;
+      }
+
+      function renderHeaderAndMessages() {
+        const iconEl = document.getElementById('header-channel-icon');
+        const nameEl = document.getElementById('header-channel-name');
+        const topicEl = document.getElementById('header-channel-topic');
+        const msgInput = document.getElementById('input-message');
+
+        let title = 'general';
+        let topic = '';
+        if (state.viewMode === 'dm') {
+          const dm = state.dms.find((d) => d.id === state.activeDmId);
+          const otherId = dm ? (dm.participantIds.find((id) => id !== state.currentUserId) || state.currentUserId) : state.currentUserId;
+          const u = getUser(otherId);
+          title = u.name;
+          topic = `${u.role} • End-to-end encrypted direct message`;
+          if (iconEl) iconEl.innerHTML = `<i data-lucide="at-sign" class="w-5 h-5"></i>`;
+          if (msgInput) msgInput.placeholder = `Message @${u.handle} — encrypted DM`;
+        } else {
+          const ch = state.channels.find((c) => c.id === state.activeChannelId);
+          title = ch ? ch.name : 'NovaChat';
+          topic = ch ? ch.topic : 'Create a server and add friends to start chatting.';
+          if (iconEl) iconEl.innerHTML = `<i data-lucide="hash" class="w-5 h-5"></i>`;
+          if (msgInput) msgInput.placeholder = ch ? `Message #${title} — supports **bold**, *italic*, \`code\`` : 'Create a server first...';
+        }
+
+        if (nameEl) nameEl.textContent = title;
+        if (topicEl) topicEl.textContent = topic;
+
+        const rawMsgs = state.viewMode === 'dm'
+          ? state.messages.filter((m) => m.dmId === state.activeDmId)
+          : state.messages.filter((m) => m.channelId === state.activeChannelId);
+        const pinnedCount = rawMsgs.filter((m) => m.pinned).length;
+        const pinBadge = document.getElementById('pin-count-badge');
+        if (pinBadge) pinBadge.classList.toggle('hidden', pinnedCount === 0);
+
+        const scrollEl = document.getElementById('messages-scroll');
+        if (!scrollEl) return;
+
+        const msgs = getActiveMessages();
+        const hasSrv = state.servers.length > 0;
+        const hasFr = hasAcceptedFriends();
+        const hasMsg = state.messages.length > 0;
+        const showGuide = !hasSrv || !hasFr || !hasMsg;
+
+        const guideCard = showGuide ? `
+          <div class="mb-5 p-5 rounded-2xl bg-elevated border-2 border-blue-200 dark:border-blue-900 shadow-sm space-y-3">
+            <div>
+              <h2 class="font-bold text-lg text-main">Welcome to NovaChat! Here is how to start:</h2>
+              <p class="text-sm text-sub">Follow these 3 easy steps — it takes less than a minute.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-xl border ${hasSrv ? 'bg-emerald-50/70 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800' : 'bg-sidebar border-theme'} space-y-2">
+                <div class="text-xs font-bold uppercase tracking-wider ${hasSrv ? 'text-emerald-700 dark:text-emerald-400' : 'text-blue-600'}">${hasSrv ? '✓ Step 1 Done' : 'Step 1'}</div>
+                <div class="text-sm font-semibold text-main">Create a Server</div>
+                <p class="text-xs text-sub">A place with chat rooms for your family or team.</p>
+                ${hasSrv ? '' : '<button data-action="open-create-server" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Create Server</button>'}
+              </div>
+              <div class="p-3.5 rounded-xl border ${hasFr ? 'bg-emerald-50/70 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800' : 'bg-sidebar border-theme'} space-y-2">
+                <div class="text-xs font-bold uppercase tracking-wider ${hasFr ? 'text-emerald-700 dark:text-emerald-400' : 'text-blue-600'}">${hasFr ? '✓ Step 2 Done' : 'Step 2'}</div>
+                <div class="text-sm font-semibold text-main">Add a Friend</div>
+                <p class="text-xs text-sub">Send a friend request by username so you can chat.</p>
+                ${hasFr ? '' : '<button data-action="open-friends" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Add a Friend</button>'}
+              </div>
+              <div class="p-3.5 rounded-xl border ${hasMsg ? 'bg-emerald-50/70 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800' : 'bg-sidebar border-theme'} space-y-2">
+                <div class="text-xs font-bold uppercase tracking-wider ${hasMsg ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-theme'}">${hasMsg ? '✓ Step 3 Done' : 'Step 3'}</div>
+                <div class="text-sm font-semibold text-main">Say Hello!</div>
+                <p class="text-xs text-sub">Type in the box below and press Enter or click Send.</p>
+              </div>
+            </div>
+          </div>
+        ` : '';
+
+        const welcomeBanner = guideCard + `
+          <div class="mb-5 p-4 rounded-2xl bg-elevated border border-theme shadow-sm">
+            <div class="flex items-center gap-3 mb-1">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200/70 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                <i data-lucide="${state.viewMode === 'dm' ? 'at-sign' : 'hash'}" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-base text-main">${state.viewMode === 'dm' ? escapeHtml(title) : (state.activeChannelId ? 'Welcome to #' + escapeHtml(title) : 'NovaChat')}</h2>
+                <p class="text-xs text-muted-theme">${escapeHtml(topic)}</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (msgs.length === 0) {
+          scrollEl.innerHTML = welcomeBanner + `
+            <div class="py-10 text-center text-xs text-muted-theme font-mono-tech">
+              ${state.searchQuery ? 'No messages match your search query.' : 'No messages yet. Say hello below!'}
+            </div>
+          `;
+        } else {
+          scrollEl.innerHTML = welcomeBanner + msgs.map((m, idx) => {
+            const author = getUser(m.authorId);
+            const prev = msgs[idx - 1];
+            const grouped = prev && prev.authorId === m.authorId && (m.timestamp - prev.timestamp < 5 * 60 * 1000) && !m.replyToId;
+            const isMine = m.authorId === state.currentUserId;
+            const replyMsg = m.replyToId ? state.messages.find((x) => x.id === m.replyToId) : null;
+            const replyAuthor = replyMsg ? getUser(replyMsg.authorId) : null;
+
+            const reactionEntries = Object.entries(m.reactions || {}).filter(([, users]) => users && users.length > 0);
+            const reactionsHtml = reactionEntries.length ? `
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                ${reactionEntries.map(([emoji, users]) => {
+                  const reacted = users.includes(state.currentUserId);
+                  return `
+                    <button data-action="toggle-reaction" data-msg-id="${escapeHtml(m.id)}" data-emoji="${escapeHtml(emoji)}"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${reacted ? 'bg-blue-50 border-blue-400 text-blue-700 dark:bg-blue-950/60 dark:border-blue-600 dark:text-blue-300' : 'bg-elevated border-theme text-sub hover:border-slate-400'}">
+                      <span>${escapeHtml(emoji)}</span>
+                      <span class="font-mono-tech text-[11px] font-semibold">${users.length}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : '';
+
+            let attachmentHtml = '';
+            if (m.attachment) {
+              if (m.attachment.type && m.attachment.type.startsWith('image/')) {
+                attachmentHtml = `
+                  <div class="mt-2 max-w-xs rounded-xl overflow-hidden border border-theme bg-elevated shadow-sm">
+                    <img src="${m.attachment.dataUrl}" alt="${escapeHtml(m.attachment.name)}" class="max-w-full h-auto max-h-64 object-cover" />
+                    <div class="px-2.5 py-1 text-[10px] font-mono-tech text-muted-theme flex justify-between">
+                      <span class="truncate">${escapeHtml(m.attachment.name)}</span>
+                      <span>${formatBytes(m.attachment.size)}</span>
+                    </div>
+                  </div>
+                `;
+              } else {
+                attachmentHtml = `
+                  <div class="mt-2 inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border border-theme bg-elevated">
+                    <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i>
+                    <div>
+                      <div class="text-xs font-medium text-main">${escapeHtml(m.attachment.name)}</div>
+                      <div class="text-[10px] font-mono-tech text-muted-theme">${formatBytes(m.attachment.size)}</div>
+                    </div>
+                  </div>
+                `;
+              }
+            }
+
+            const replyHtml = replyMsg ? `
+              <div class="flex items-center gap-1.5 text-[11px] text-muted-theme mb-1 pl-2 border-l-2 border-blue-400">
+                <span class="font-semibold text-sub">${escapeHtml(replyAuthor.name)}</span>
+                <span class="truncate max-w-xs">${escapeHtml(replyMsg.content.slice(0, 80))}</span>
+              </div>
+            ` : '';
+
+            return `
+              <div class="msg-row group relative px-3 ${grouped ? 'py-0.5' : 'pt-2.5 pb-1 mt-1'} rounded-xl transition-colors" data-msg-id="${escapeHtml(m.id)}">
+                <div class="msg-actions absolute -top-3 right-3 z-10 flex items-center gap-0.5 p-1 rounded-lg bg-elevated border border-theme shadow-md">
+                  <button data-action="quick-react" data-msg-id="${escapeHtml(m.id)}" title="Add Reaction" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-sub hover:text-blue-600">
+                    <i data-lucide="smile-plus" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-action="reply-msg" data-msg-id="${escapeHtml(m.id)}" title="Reply" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-sub hover:text-blue-600">
+                    <i data-lucide="corner-up-left" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-action="pin-msg" data-msg-id="${escapeHtml(m.id)}" title="${m.pinned ? 'Unpin' : 'Pin Message'}" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 ${m.pinned ? 'text-blue-600' : 'text-sub hover:text-blue-600'}">
+                    <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                  </button>
+                  ${isMine ? `
+                    <button data-action="edit-msg" data-msg-id="${escapeHtml(m.id)}" title="Edit" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-sub hover:text-blue-600">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button data-action="delete-msg" data-msg-id="${escapeHtml(m.id)}" title="Delete" class="p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950/50 text-sub hover:text-rose-600">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  ` : ''}
+                </div>
+
+                ${grouped ? `
+                  <div class="flex items-start gap-3">
+                    <span class="w-9 shrink-0 text-[10px] font-mono-tech text-muted-theme opacity-0 group-hover:opacity-100 text-right pt-0.5">${formatTime(m.timestamp)}</span>
+                    <div class="flex-1 min-w-0">
+                      ${replyHtml}
+                      <div class="msg-content text-sm text-main leading-relaxed break-words">${formatMarkdown(m.content)} ${m.edited ? '<span class="text-[10px] text-muted-theme font-mono-tech">(edited)</span>' : ''}</div>
+                      ${attachmentHtml}
+                      ${reactionsHtml}
+                    </div>
+                  </div>
+                ` : `
+                  <div class="flex items-start gap-3">
+                    <button data-action="view-user" data-user-id="${escapeHtml(author.id)}" class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm hover:opacity-90 transition-opacity" style="background-color:${escapeHtml(author.avatarColor)}">
+                      ${escapeHtml(author.initials)}
+                    </button>
+                    <div class="flex-1 min-w-0">
+                      ${replyHtml}
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <button data-action="view-user" data-user-id="${escapeHtml(author.id)}" class="font-semibold text-sm text-main hover:underline">${escapeHtml(author.name)}</button>
+                        ${author.isBot ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-mono-tech font-bold uppercase bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">AI BOT</span>' : ''}
+                        <span class="text-[10px] text-muted-theme font-mono-tech">${formatTime(m.timestamp)}</span>
+                        ${m.pinned ? '<span class="inline-flex items-center gap-0.5 text-[10px] text-blue-600 dark:text-blue-400 font-mono-tech"><i data-lucide="pin" class="w-2.5 h-2.5"></i>pinned</span>' : ''}
+                      </div>
+                      <div class="msg-content text-sm text-main leading-relaxed mt-0.5 break-words">${formatMarkdown(m.content)} ${m.edited ? '<span class="text-[10px] text-muted-theme font-mono-tech">(edited)</span>' : ''}</div>
+                      ${attachmentHtml}
+                      ${reactionsHtml}
+                    </div>
+                  </div>
+                `}
+              </div>
+            `;
+          }).join('');
+        }
+
+        scrollEl.scrollTop = scrollEl.scrollHeight;
+      }
+
+      function renderMembers() {
+        const sidebar = document.getElementById('members-sidebar');
+        const listEl = document.getElementById('members-list');
+        const countEl = document.getElementById('members-online-count');
+        if (!sidebar || !listEl) return;
+
+        sidebar.classList.toggle('flex', state.showMembers);
+        sidebar.classList.toggle('hidden', !state.showMembers);
+
+        const onlineCount = state.users.filter((u) => u.status !== 'offline').length;
+        if (countEl) countEl.textContent = `${onlineCount} online`;
+
+        const groups = ['Founders', 'Core Team', 'Partners', 'Bots', 'Offline'];
+        listEl.innerHTML = groups.map((g) => {
+          const members = state.users.filter((u) => (g === 'Offline' ? u.status === 'offline' : u.group === g && u.status !== 'offline'));
+          if (!members.length) return '';
+          return `
+            <div>
+              <div class="px-1.5 mb-1.5 text-[10px] font-mono-tech font-semibold uppercase tracking-wider text-muted-theme">${escapeHtml(g)} — ${members.length}</div>
+              <div class="space-y-1">
+                ${members.map((u) => `
+                  <button data-action="view-user" data-user-id="${escapeHtml(u.id)}" class="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800/80 text-left transition-colors ${u.status === 'offline' ? 'opacity-60' : ''}">
+                    <div class="relative shrink-0">
+                      <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                      <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900 ${statusColor(u.status)}"></span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-medium text-main truncate flex items-center gap-1">
+                        <span>${escapeHtml(u.name)}</span>
+                        ${u.isBot ? '<span class="px-1 rounded text-[8px] font-mono-tech bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">BOT</span>' : ''}
+                      </div>
+                      <div class="text-[10px] text-muted-theme truncate">${escapeHtml(u.role)}</div>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderPinsDrawer() {
+        const drawer = document.getElementById('pins-drawer');
+        const listEl = document.getElementById('pins-list');
+        if (!drawer || !listEl) return;
+        drawer.classList.toggle('hidden', !state.showPins);
+        drawer.classList.toggle('flex', state.showPins);
+        if (!state.showPins) return;
+
+        const rawMsgs = state.viewMode === 'dm'
+          ? state.messages.filter((m) => m.dmId === state.activeDmId && m.pinned)
+          : state.messages.filter((m) => m.channelId === state.activeChannelId && m.pinned);
+
+        if (!rawMsgs.length) {
+          listEl.innerHTML = '<div class="text-xs text-muted-theme text-center py-8 font-mono-tech">No pinned messages in this chat yet.</div>';
+        } else {
+          listEl.innerHTML = rawMsgs.map((m) => {
+            const u = getUser(m.authorId);
+            return `
+              <div class="p-3 rounded-xl bg-sidebar border border-theme space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-main">${escapeHtml(u.name)}</span>
+                  <button data-action="pin-msg" data-msg-id="${escapeHtml(m.id)}" class="text-[10px] text-rose-500 hover:underline">Unpin</button>
+                </div>
+                <div class="text-xs text-sub msg-content">${formatMarkdown(m.content)}</div>
+                <div class="text-[10px] text-muted-theme font-mono-tech">${formatTime(m.timestamp)}</div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function hasAcceptedFriends() {
+        if (!state.currentUserId) return false;
+        return state.friendRequests.some(
+          (r) => r.status === 'accepted' && (r.fromUserId === state.currentUserId || r.toUserId === state.currentUserId)
+        );
+      }
+
+      function canChatHere() {
+        if (!state.currentUserId) return { ok: false, reason: 'Create an account or sign in to chat.' };
+        if (state.viewMode === 'dm') {
+          const dm = state.dms.find((d) => d.id === state.activeDmId);
+          if (!dm) return { ok: false, reason: 'Add a friend first to start a Direct Message.' };
+          const otherId = dm.participantIds.find((id) => id !== state.currentUserId);
+          if (otherId && getFriendshipStatus(otherId).status !== 'friends') {
+            return { ok: false, reason: 'You must be friends with this user to chat.' };
+          }
+          return { ok: true, reason: '' };
+        }
+        if (!state.activeChannelId) {
+          return { ok: false, reason: 'Create a server and channel to start chatting.' };
+        }
+        if (!hasAcceptedFriends()) {
+          return { ok: false, reason: 'Add at least 1 friend to unlock chatting in NovaChat!' };
+        }
+        return { ok: true, reason: '' };
+      }
+
+      function renderAuthScreen() {
+        const authEl = document.getElementById('auth-screen');
+        if (!authEl) return;
+        const loggedIn = Boolean(state.currentUserId);
+        authEl.classList.toggle('hidden', loggedIn);
+        if (!loggedIn) {
+          const savedBox = document.getElementById('auth-saved-accounts');
+          const createdUsers = state.users.filter((u) => !u.isBot && u.password);
+          if (savedBox) {
+            savedBox.innerHTML = createdUsers.length ? `
+              <div class="text-[10px] font-mono-tech uppercase text-muted-theme mb-1">Your Saved Accounts</div>
+              ${createdUsers.map((u) => `
+                <button type="button" data-action="quick-signin" data-user-id="${escapeHtml(u.id)}" class="w-full flex items-center justify-between p-2 rounded-lg bg-sidebar border border-theme hover:border-blue-400 text-left">
+                  <span class="text-xs font-semibold text-main">${escapeHtml(u.name)} <span class="font-mono-tech text-muted-theme">@${escapeHtml(u.handle)}</span></span>
+                  <span class="text-[11px] text-blue-600 font-semibold">Sign In →</span>
+                </button>
+              `).join('')}
+            ` : '<div class="text-[11px] text-muted-theme text-center font-mono-tech">Create an account first, then sign in anytime.</div>';
+          }
+        }
+      }
+
+      function renderComposerGate() {
+        const lockBar = document.getElementById('composer-locked-bar');
+        const lockText = document.getElementById('composer-locked-text');
+        const inputBox = document.getElementById('composer-input-box');
+        if (!lockBar || !inputBox) return;
+        const gate = canChatHere();
+        lockBar.classList.toggle('hidden', gate.ok);
+        inputBox.classList.toggle('hidden', !gate.ok);
+        if (lockText && !gate.ok) lockText.textContent = gate.reason;
+      }
+
+      function renderAll() {
+        renderAuthScreen();
+        applyTheme();
+        updateDbBadge();
+        renderServerRail();
+        renderSidebar();
+        renderUserBar();
+        renderHeaderAndMessages();
+        renderMembers();
+        renderPinsDrawer();
+        renderComposerGate();
+        refreshIcons();
+      }
+
+      // =========================================================================
+      // 7. ACTIONS & MUTATIONS (All persisted to NovaDB)
+      // =========================================================================
+      async function sendMessage() {
+        const gate = canChatHere();
+        if (!gate.ok) {
+          showToast(gate.reason, 'error');
+          if (state.currentUserId) openFriendsModal('add');
+          return;
+        }
+        const input = document.getElementById('input-message');
+        const text = (input.value || '').trim();
+        if (!text && !state.pendingAttachment) return;
+
+        const msg = {
+          id: uid('m'),
+          channelId: state.viewMode === 'server' ? state.activeChannelId : null,
+          dmId: state.viewMode === 'dm' ? state.activeDmId : null,
+          authorId: state.currentUserId,
+          content: text,
+          timestamp: Date.now(),
+          edited: false,
+          pinned: false,
+          replyToId: state.replyToId,
+          attachment: state.pendingAttachment,
+          reactions: {}
+        };
+
+        await db.put('messages', msg);
+        state.messages.push(msg);
+        input.value = '';
+        input.style.height = 'auto';
+        clearReply();
+        clearAttachment();
+        renderAll();
+
+
+      }
+
+      function triggerNeonReply(promptText, userMsg) {
+        const ind = document.getElementById('typing-indicator');
+        if (ind) ind.classList.remove('hidden');
+
+        setTimeout(async () => {
+          if (ind) ind.classList.add('hidden');
+          const lower = promptText.toLowerCase();
+          let reply = 'Got it! Everything is encrypted and saved to **NovaDB** (`' + db.mode + '`).';
+          if (lower.includes('novamail')) {
+            reply = '**NovaMail** is currently `In Progress` — built in Rust + Web with zero-knowledge E2EE and self-destructing message timers.';
+          } else if (lower.includes('novashot')) {
+            reply = '**NovaShot** is our AI-powered Editing + VFX software engineered specifically for smooth performance on low-end devices.';
+          } else if (lower.includes('novadrive')) {
+            reply = '**NovaDrive** (`Coming Soon`) brings lightweight, encrypted cloud file storage to Windows, macOS, Linux, and MintBug OS.';
+          } else if (lower.includes('database') || lower.includes('db') || lower.includes('status')) {
+            reply = `NovaChat Database is healthy on **${db.mode}**: \`${state.servers.length}\` servers, \`${state.channels.length}\` channels, \`${state.messages.length}\` messages, and \`${state.users.length}\` users.`;
+          } else if (lower.includes('hello') || lower.includes('hi') || lower.includes('hey')) {
+            reply = 'Hey! I am **Neon AI** — lightweight, private, secure intelligence built in India. How can I help your workflow today?';
+          }
+
+          const botMsg = {
+            id: uid('m'),
+            channelId: userMsg.channelId,
+            dmId: userMsg.dmId,
+            authorId: 'u_neon',
+            content: reply,
+            timestamp: Date.now(),
+            edited: false,
+            pinned: false,
+            replyToId: userMsg.id,
+            attachment: null,
+            reactions: {}
+          };
+          await db.put('messages', botMsg);
+          state.messages.push(botMsg);
+          renderAll();
+        }, 700);
+      }
+
+      function clearReply() {
+        state.replyToId = null;
+        document.getElementById('composer-reply-bar').classList.add('hidden');
+      }
+
+      function clearAttachment() {
+        state.pendingAttachment = null;
+        document.getElementById('composer-attachment-bar').classList.add('hidden');
+        document.getElementById('input-file-upload').value = '';
+      }
+
+      async function toggleReaction(msgId, emoji) {
+        const msg = state.messages.find((m) => m.id === msgId);
+        if (!msg) return;
+        msg.reactions = msg.reactions || {};
+        const arr = msg.reactions[emoji] || [];
+        if (arr.includes(state.currentUserId)) {
+          msg.reactions[emoji] = arr.filter((id) => id !== state.currentUserId);
+        } else {
+          msg.reactions[emoji] = [...arr, state.currentUserId];
+        }
+        await db.put('messages', msg);
+        renderAll();
+      }
+
+      async function togglePin(msgId) {
+        const msg = state.messages.find((m) => m.id === msgId);
+        if (!msg) return;
+        msg.pinned = !msg.pinned;
+        await db.put('messages', msg);
+        showToast(msg.pinned ? 'Message pinned' : 'Message unpinned', 'success');
+        renderAll();
+      }
+
+      // =========================================================================
+      // 8. MODALS (In-page, zero alert/confirm/prompt)
+      // =========================================================================
+      function openModal(title, htmlContent) {
+        document.getElementById('modal-title').textContent = title;
+        const body = document.getElementById('modal-body');
+        body.innerHTML = htmlContent;
+        document.getElementById('modal-overlay').classList.remove('hidden');
+        refreshIcons();
+      }
+
+      function closeModal() {
+        document.getElementById('modal-overlay').classList.add('hidden');
+      }
+
+      function openCreateServerModal() {
+        openModal('Create or Join Workspace', `
+          <div class="space-y-4">
+            <form id="form-create-server" class="space-y-3 p-3.5 rounded-xl bg-sidebar border border-theme">
+              <div class="font-semibold text-main text-xs uppercase tracking-wider font-mono-tech">Create New Server</div>
+              <div>
+                <label class="block text-xs font-medium text-sub mb-1">Workspace Name</label>
+                <input name="name" required placeholder="e.g., Nova Design Lab" class="w-full px-3 py-2 rounded-lg bg-elevated border border-theme-strong text-sm text-main focus:outline-none focus:border-blue-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-sub mb-1">Short Code (2-3 chars)</label>
+                  <input name="shortName" maxlength="3" placeholder="NDL" class="w-full px-3 py-2 rounded-lg bg-elevated border border-theme-strong text-sm text-main focus:outline-none focus:border-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-sub mb-1">Accent Color</label>
+                  <input name="iconBg" type="color" value="#2563EB" class="w-full h-9 p-1 rounded-lg bg-elevated border border-theme-strong cursor-pointer" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-sub mb-1">Description</label>
+                <input name="description" placeholder="Lightweight, private, secure team space" class="w-full px-3 py-2 rounded-lg bg-elevated border border-theme-strong text-sm text-main focus:outline-none focus:border-blue-500" />
+              </div>
+              <button type="submit" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">Create Workspace</button>
+            </form>
+            <form id="form-join-server" class="space-y-2.5 p-3.5 rounded-xl bg-sidebar border border-theme">
+              <div class="font-semibold text-main text-xs uppercase tracking-wider font-mono-tech">Join Existing Workspace</div>
+              <div class="flex gap-2">
+                <input name="inviteCode" required placeholder="Enter invite code (e.g., JRN-7665)" class="flex-1 px-3 py-2 rounded-lg bg-elevated border border-theme-strong text-sm text-main uppercase focus:outline-none focus:border-blue-500" />
+                <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white text-xs font-semibold shrink-0">Join</button>
+              </div>
+            </form>
+          </div>
+        `);
+
+        document.getElementById('form-create-server').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const name = String(fd.get('name') || '').trim();
+          if (!name) return;
+          const shortName = String(fd.get('shortName') || '').trim().toUpperCase() || name.slice(0, 2).toUpperCase();
+          const srv = {
+            id: uid('srv'),
+            name,
+            shortName,
+            iconBg: String(fd.get('iconBg') || '#2563EB'),
+            description: String(fd.get('description') || 'Encrypted Nova workspace.'),
+            inviteCode: (() => {
+              const pfx = shortName.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 3) || 'NV';
+              let code = '';
+              for (let i = 0; i < 30; i++) {
+                const c = pfx + '-' + Math.floor(1000 + Math.random() * 9000);
+                if (!state.servers.some((x) => (x.inviteCode || '').toUpperCase() === c)) { code = c; break; }
+              }
+              return code || (pfx + '-' + Date.now().toString(36).slice(-4).toUpperCase());
+            })(),
+            e2ee: true
+          };
+          const ch = {
+            id: uid('ch'),
+            serverId: srv.id,
+            name: 'general',
+            type: 'text',
+            category: 'GENERAL',
+            topic: `Welcome to ${name}!`
+          };
+          try {
+            const res = await db.api('/api/servers', 'POST', {
+              name: srv.name,
+              shortName: srv.shortName,
+              iconBg: srv.iconBg,
+              description: srv.description,
+              ownerId: state.currentUserId
+            });
+            await loadFromDB();
+            state.viewMode = 'server';
+            state.activeServerId = res.serverId;
+            state.activeChannelId = res.channelId;
+            await saveMeta('viewMode', 'server');
+            await saveMeta('activeServerId', res.serverId);
+            await saveMeta('activeChannelId', res.channelId);
+          } catch (err) {
+            showToast(err.message || 'Could not create server', 'error');
+            return;
+          }
+          closeModal();
+          showToast(`Workspace "${name}" created`, 'success');
+          renderAll();
+        });
+
+        document.getElementById('form-join-server').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const code = String(new FormData(e.target).get('inviteCode') || '').trim().toUpperCase();
+          if (!code) return;
+          if (typeof db.api === 'function') {
+            try {
+              const res = await db.api('/api/servers/join', 'POST', { inviteCode: code });
+              await loadFromDB();
+              state.viewMode = 'server';
+              state.activeServerId = res.serverId;
+              state.activeChannelId = res.channelId;
+              await saveMeta('viewMode', 'server');
+              await saveMeta('activeServerId', res.serverId);
+              await saveMeta('activeChannelId', res.channelId);
+              closeModal();
+              showToast(`Joined "${res.name}"!`, 'success');
+              renderAll();
+            } catch (err) {
+              showToast(err.message || 'Invalid invite code', 'error');
+            }
+          } else {
+            const srv = state.servers.find((x) => (x.inviteCode || '').toUpperCase() === code);
+            if (!srv) {
+              showToast(`No workspace found for code ${code}`, 'error');
+              return;
+            }
+            const firstCh = state.channels.find((c) => c.serverId === srv.id && c.type === 'text');
+            state.viewMode = 'server';
+            state.activeServerId = srv.id;
+            state.activeChannelId = firstCh ? firstCh.id : null;
+            await saveMeta('viewMode', 'server');
+            await saveMeta('activeServerId', srv.id);
+            await saveMeta('activeChannelId', state.activeChannelId);
+            closeModal();
+            showToast(`Joined "${srv.name}"!`, 'success');
+            renderAll();
+          }
+        });
+      }
+
+      function openCreateChannelModal() {
+        const srv = state.servers.find((s) => s.id === state.activeServerId);
+        if (!srv) return;
+        openModal(`Create Channel in ${srv.name}`, `
+          <form id="form-create-channel" class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-sub mb-1">Channel Type</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-theme-strong cursor-pointer bg-sidebar">
+                  <input type="radio" name="type" value="text" checked />
+                  <span class="text-xs font-semibold text-main"># Text Channel</span>
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-xl border border-theme-strong cursor-pointer bg-sidebar">
+                  <input type="radio" name="type" value="voice" />
+                  <span class="text-xs font-semibold text-main">🔊 Voice Huddle</span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-sub mb-1">Channel Name</label>
+              <input name="name" required placeholder="e.g., rust-benchmarks" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-sm text-main focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-sub mb-1">Category</label>
+              <input name="category" value="CHANNELS" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-sm text-main focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-sub mb-1">Topic</label>
+              <input name="topic" placeholder="Channel purpose..." class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-sm text-main focus:outline-none focus:border-blue-500" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Create Channel</button>
+          </form>
+        `);
+
+        document.getElementById('form-create-channel').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const type = String(fd.get('type') || 'text');
+          let name = String(fd.get('name') || '').trim();
+          if (!name) return;
+          if (type === 'text') name = name.toLowerCase().replace(/\s+/g, '-');
+          const ch = {
+            id: uid('ch'),
+            serverId: srv.id,
+            name,
+            type,
+            category: String(fd.get('category') || 'CHANNELS').toUpperCase(),
+            topic: String(fd.get('topic') || 'Encrypted channel.')
+          };
+          try {
+            const res = await db.api('/api/channels', 'POST', ch);
+            await loadFromDB();
+            if (type === 'text') {
+              state.activeChannelId = res.channelId;
+              await saveMeta('activeChannelId', res.channelId);
+            }
+          } catch (err) {
+            showToast(err.message || 'Could not create channel', 'error');
+            return;
+          }
+          closeModal();
+          showToast(`Channel "${name}" created`, 'success');
+          renderAll();
+        });
+      }
+
+      function openStartDmModal() {
+        const candidates = state.users.filter((u) => u.id !== state.currentUserId);
+        openModal('Start Encrypted DM', `
+          <div class="space-y-2">
+            ${candidates.map((u) => `
+              <button data-action="start-dm-with" data-user-id="${escapeHtml(u.id)}" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-sidebar hover:bg-blue-50 dark:hover:bg-slate-800 border border-theme transition-colors text-left">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                  <div>
+                    <div class="text-xs font-semibold text-main">${escapeHtml(u.name)}</div>
+                    <div class="text-[11px] text-muted-theme">${escapeHtml(u.role)}</div>
+                  </div>
+                </div>
+                <span class="text-xs text-blue-600 font-medium">Message →</span>
+              </button>
+            `).join('')}
+          </div>
+        `);
+      }
+
+      async function startOrOpenDm(targetUserId) {
+        if (getFriendshipStatus(targetUserId).status !== 'friends') {
+          showToast('Add and accept them as a friend first to DM!', 'error');
+          openUserProfileModal(targetUserId);
+          return;
+        }
+        let dm = state.dms.find((d) => d.participantIds.includes(state.currentUserId) && d.participantIds.includes(targetUserId));
+        let dmId = dm ? dm.id : null;
+        if (!dm) {
+          const res = await db.api('/api/dms', 'POST', { user1Id: state.currentUserId, user2Id: targetUserId });
+          dmId = res.id;
+          await loadFromDB();
+        }
+        state.viewMode = 'dm';
+        state.activeDmId = dmId;
+        await saveMeta('viewMode', 'dm');
+        await saveMeta('activeDmId', dmId);
+        closeModal();
+        renderAll();
+      }
+
+      function getFriendshipStatus(otherUserId) {
+        if (otherUserId === state.currentUserId) return { status: 'self', req: null };
+        const req = state.friendRequests.find((r) =>
+          (r.fromUserId === state.currentUserId && r.toUserId === otherUserId) ||
+          (r.toUserId === state.currentUserId && r.fromUserId === otherUserId)
+        );
+        if (!req) return { status: 'none', req: null };
+        if (req.status === 'accepted') return { status: 'friends', req };
+        if (req.status === 'pending') {
+          return { status: req.fromUserId === state.currentUserId ? 'outgoing' : 'incoming', req };
+        }
+        return { status: 'none', req };
+      }
+
+      async function sendFriendRequest(targetUserId) {
+        if (!targetUserId || targetUserId === state.currentUserId) return;
+        const existing = getFriendshipStatus(targetUserId);
+        if (existing.status === 'friends' || existing.status === 'outgoing') {
+          showToast('Friend request already exists', 'info');
+          return;
+        }
+        if (existing.status === 'incoming' && existing.req) {
+          existing.req.status = 'accepted';
+          await db.put('friendRequests', existing.req);
+          showToast(`Accepted friend request from ${getUser(targetUserId).name}!`, 'success');
+          renderAll();
+          return;
+        }
+        const fr = {
+          id: uid('fr'),
+          fromUserId: state.currentUserId,
+          toUserId: targetUserId,
+          status: 'pending',
+          timestamp: Date.now()
+        };
+        await db.put('friendRequests', fr);
+        state.friendRequests.push(fr);
+        showToast(`Friend request sent to ${getUser(targetUserId).name}`, 'success');
+        renderAll();
+      }
+
+      async function respondFriendRequest(reqId, newStatus) {
+        const req = state.friendRequests.find((r) => r.id === reqId);
+        if (!req) return;
+        if (newStatus === 'remove' || newStatus === 'declined') {
+          await db.delete('friendRequests', reqId);
+          state.friendRequests = state.friendRequests.filter((r) => r.id !== reqId);
+          showToast(newStatus === 'remove' ? 'Friend removed' : 'Request declined', 'info');
+        } else {
+          req.status = 'accepted';
+          await db.put('friendRequests', req);
+          showToast(`You and ${getUser(req.fromUserId).name} are now friends!`, 'success');
+        }
+        renderAll();
+      }
+
+      function openFriendsModal(activeTab = 'friends') {
+        const accepted = state.friendRequests.filter((r) => r.status === 'accepted' && (r.fromUserId === state.currentUserId || r.toUserId === state.currentUserId));
+        const incoming = state.friendRequests.filter((r) => r.status === 'pending' && r.toUserId === state.currentUserId);
+        const outgoing = state.friendRequests.filter((r) => r.status === 'pending' && r.fromUserId === state.currentUserId);
+        const pendingTotal = incoming.length + outgoing.length;
+
+        let tabHtml = '';
+        if (activeTab === 'friends') {
+          tabHtml = accepted.length ? accepted.map((r) => {
+            const friendId = r.fromUserId === state.currentUserId ? r.toUserId : r.fromUserId;
+            const u = getUser(friendId);
+            return `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-sidebar border border-theme">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                    <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900 ${statusColor(u.status)}"></span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-main truncate">${escapeHtml(u.name)}</div>
+                    <div class="text-[10px] font-mono-tech text-muted-theme truncate">@${escapeHtml(u.handle)} • ${escapeHtml(u.status)}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-action="start-dm-with" data-user-id="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">Message</button>
+                  <button data-action="fr-remove" data-req-id="${escapeHtml(r.id)}" title="Remove Friend" class="p-1.5 rounded-lg text-muted-theme hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">
+                    <i data-lucide="user-minus" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('') : '<div class="text-xs text-muted-theme text-center py-6 font-mono-tech">No friends added yet. Switch to Add Friend!</div>';
+        } else if (activeTab === 'pending') {
+          const inHtml = incoming.map((r) => {
+            const u = getUser(r.fromUserId);
+            return `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-sidebar border border-blue-200 dark:border-blue-900">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-main truncate">${escapeHtml(u.name)}</div>
+                    <div class="text-[10px] font-mono-tech text-blue-600 dark:text-blue-400">Incoming Request • @${escapeHtml(u.handle)}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-action="fr-accept" data-req-id="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">Accept</button>
+                  <button data-action="fr-decline" data-req-id="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-sub text-[11px] font-semibold">Decline</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+          const outHtml = outgoing.map((r) => {
+            const u = getUser(r.toUserId);
+            return `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-sidebar border border-theme">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-main truncate">${escapeHtml(u.name)}</div>
+                    <div class="text-[10px] font-mono-tech text-muted-theme">Outgoing Request • @${escapeHtml(u.handle)}</div>
+                  </div>
+                </div>
+                <button data-action="fr-decline" data-req-id="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg border border-theme text-sub text-[11px] font-medium hover:text-rose-600">Cancel</button>
+              </div>
+            `;
+          }).join('');
+          tabHtml = (inHtml + outHtml) || '<div class="text-xs text-muted-theme text-center py-6 font-mono-tech">No pending friend requests.</div>';
+        } else {
+          const candidates = state.users.filter((u) => u.id !== state.currentUserId && !u.isBot && getFriendshipStatus(u.id).status === 'none');
+          tabHtml = `
+            <form id="form-add-friend" class="flex gap-2 mb-3">
+              <input name="handle" required placeholder="Enter @handle (e.g., ananya)" class="flex-1 px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+              <button type="submit" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0">Send Request</button>
+            </form>
+            <div class="text-[10px] font-mono-tech uppercase text-muted-theme mb-1.5">Suggested Nova Members</div>
+            <div class="space-y-1.5">
+              ${candidates.length ? candidates.map((u) => `
+                <div class="flex items-center justify-between p-2 rounded-xl bg-sidebar border border-theme">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-main truncate">${escapeHtml(u.name)}</div>
+                      <div class="text-[10px] font-mono-tech text-muted-theme">@${escapeHtml(u.handle)}</div>
+                    </div>
+                  </div>
+                  <button data-action="fr-send" data-user-id="${escapeHtml(u.id)}" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 text-[11px] font-semibold">Add Friend</button>
+                </div>
+              `).join('') : '<div class="text-xs text-muted-theme py-3 text-center font-mono-tech">All members are already connected or pending!</div>'}
+            </div>
+          `;
+        }
+
+        openModal('Friends & Requests', `
+          <div class="space-y-3">
+            <div class="flex gap-1.5 border-b border-theme pb-2.5">
+              <button data-action="friends-tab" data-tab="friends" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${activeTab === 'friends' ? 'bg-blue-600 text-white' : 'bg-sidebar text-sub hover:text-main'}">Friends (${accepted.length})</button>
+              <button data-action="friends-tab" data-tab="pending" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${activeTab === 'pending' ? 'bg-blue-600 text-white' : 'bg-sidebar text-sub hover:text-main'}">Pending (${pendingTotal})</button>
+              <button data-action="friends-tab" data-tab="add" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${activeTab === 'add' ? 'bg-blue-600 text-white' : 'bg-sidebar text-sub hover:text-main'}">Add Friend</button>
+            </div>
+            <div class="space-y-2 max-h-72 overflow-y-auto">${tabHtml}</div>
+          </div>
+        `);
+
+        const addForm = document.getElementById('form-add-friend');
+        if (addForm) {
+          addForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const raw = String(new FormData(addForm).get('handle') || '').trim().toLowerCase().replace(/^@/, '');
+            const target = state.users.find((u) => u.handle.toLowerCase() === raw);
+            if (!target) {
+              showToast(`No user found with @${raw}`, 'error');
+              return;
+            }
+            await sendFriendRequest(target.id);
+            openFriendsModal('pending');
+          });
+        }
+      }
+
+      function openUserProfileModal(userId) {
+        const u = getUser(userId);
+        const isMe = u.id === state.currentUserId;
+        openModal(isMe ? 'Your Nova Profile' : u.name, `
+          <div class="space-y-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-white text-lg font-bold shadow" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+              <div>
+                <div class="font-bold text-base text-main">${escapeHtml(u.name)}</div>
+                <div class="text-xs font-mono-tech text-muted-theme">@${escapeHtml(u.handle)} • ${escapeHtml(u.role)}</div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-sidebar border border-theme text-xs text-sub">${escapeHtml(u.bio || 'Nova Ltd. team member.')}</div>
+            ${isMe ? `
+              <form id="form-edit-profile" class="space-y-3 border-t border-theme pt-3">
+                <div>
+                  <label class="block text-xs font-medium text-sub mb-1">Display Name</label>
+                  <input name="name" value="${escapeHtml(u.name)}" required class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-sm text-main" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-sub mb-1">Presence Status</label>
+                  <select name="status" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-sm text-main">
+                    <option value="online" ${u.status === 'online' ? 'selected' : ''}>Online</option>
+                    <option value="idle" ${u.status === 'idle' ? 'selected' : ''}>Idle</option>
+                    <option value="dnd" ${u.status === 'dnd' ? 'selected' : ''}>Do Not Disturb</option>
+                    <option value="offline" ${u.status === 'offline' ? 'selected' : ''}>Invisible</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-sub mb-1">Bio</label>
+                  <input name="bio" value="${escapeHtml(u.bio || '')}" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-sm text-main" />
+                </div>
+                <button type="submit" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Save Profile</button>
+              </form>
+              <div class="pt-3 border-t border-theme">
+                <button id="btn-open-delete-account" type="button" class="w-full py-2 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors">Delete Account</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 gap-2">
+                <button data-action="start-dm-with" data-user-id="${escapeHtml(u.id)}" class="py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Message</button>
+                ${(() => {
+                  const fs = getFriendshipStatus(u.id);
+                  if (fs.status === 'friends') return '<span class="py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold text-center">Friends ✓</span>';
+                  if (fs.status === 'outgoing') return '<span class="py-2 rounded-lg bg-sidebar border border-theme text-muted-theme text-xs font-semibold text-center">Request Sent</span>';
+                  if (fs.status === 'incoming') return '<button data-action="fr-accept" data-req-id="' + escapeHtml(fs.req.id) + '" class="py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Accept Friend</button>';
+                  return '<button data-action="fr-send" data-user-id="' + escapeHtml(u.id) + '" class="py-2 rounded-lg border border-theme-strong hover:border-blue-500 text-main text-xs font-semibold">Add Friend</button>';
+                })()}
+              </div>
+            `}
+          </div>
+        `);
+
+        const form = document.getElementById('form-edit-profile');
+        if (form) {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(form);
+            u.name = String(fd.get('name') || u.name).trim();
+            u.status = String(fd.get('status') || 'online');
+            u.bio = String(fd.get('bio') || '').trim();
+            u.initials = u.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+            await db.put('users', u);
+            closeModal();
+            showToast('Profile saved to NovaDB', 'success');
+            renderAll();
+          });
+        }
+        const delAccBtn = document.getElementById('btn-open-delete-account');
+        if (delAccBtn) {
+          delAccBtn.addEventListener('click', () => {
+            openModal('Delete Account', `
+              <div class="space-y-4">
+                <p class="text-xs text-sub">Are you sure you want to permanently delete <strong>${escapeHtml(u.name)} (@${escapeHtml(u.handle)})</strong>? This will remove your account, servers, friend requests, and messages.</p>
+                <div class="flex justify-end gap-2">
+                  <button type="button" data-action="close-modal" class="px-3 py-1.5 rounded-lg border border-theme text-xs font-medium text-sub">Cancel</button>
+                  <button id="btn-confirm-delete-account" type="button" class="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete Permanently</button>
+                </div>
+              </div>
+            `);
+            document.getElementById('btn-confirm-delete-account').addEventListener('click', async () => {
+              const targetId = state.currentUserId;
+              await db.delete('users', targetId);
+              state.users = state.users.filter((x) => x.id !== targetId);
+              state.currentUserId = null;
+              state.activeServerId = null;
+              state.activeChannelId = null;
+              state.activeDmId = null;
+              await saveMeta('currentUserId', null);
+              await saveMeta('activeServerId', null);
+              await saveMeta('activeChannelId', null);
+              await saveMeta('activeDmId', null);
+              await loadFromDB();
+              closeModal();
+              showToast('Account permanently deleted', 'info');
+              renderAll();
+            });
+          });
+        }
+      }
+
+      function openAccountSwitcherModal(activeTab = 'create') {
+        openModal('NovaChat Account', `
+          <div class="space-y-4">
+            <div class="flex gap-1.5 border-b border-theme pb-2.5">
+              <button data-action="account-tab" data-tab="create" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${activeTab === 'create' ? 'bg-blue-600 text-white' : 'bg-sidebar text-sub hover:text-main'}">Create Account</button>
+              <button data-action="account-tab" data-tab="switch" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${activeTab === 'switch' ? 'bg-blue-600 text-white' : 'bg-sidebar text-sub hover:text-main'}">Switch / Sign In (${state.users.filter((u) => !u.isBot).length})</button>
+            </div>
+
+            ${activeTab === 'create' ? `
+              <form id="form-register-user" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-medium text-sub mb-1">Full Name</label>
+                    <input name="name" required placeholder="e.g., Meera Kapoor" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-sub mb-1">Username (@handle)</label>
+                    <input name="handle" required placeholder="meera" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div class="col-span-2">
+                    <label class="block text-xs font-medium text-sub mb-1">Password</label>
+                    <input name="password" type="password" required minlength="4" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-input-surface border border-theme-strong text-xs text-main focus:outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-sub mb-1">Avatar Color</label>
+                    <input name="avatarColor" type="color" value="#2563EB" class="w-full h-9 p-1 rounded-lg bg-input-surface border border-theme-strong cursor-pointer" />
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">Create Account &amp; Sign In</button>
+              </form>
+            ` : `
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                ${state.users.filter((u) => !u.isBot).map((u) => `
+                  <button data-action="switch-user" data-user-id="${escapeHtml(u.id)}" class="w-full flex items-center justify-between p-2.5 rounded-xl border ${u.id === state.currentUserId ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40' : 'border-theme bg-sidebar hover:bg-slate-100 dark:hover:bg-slate-800'} text-left">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background-color:${escapeHtml(u.avatarColor)}">${escapeHtml(u.initials)}</div>
+                      <div>
+                        <div class="text-xs font-semibold text-main">${escapeHtml(u.name)}</div>
+                        <div class="text-[10px] text-muted-theme font-mono-tech">@${escapeHtml(u.handle)} • ${escapeHtml(u.role)}</div>
+                      </div>
+                    </div>
+                    ${u.id === state.currentUserId ? '<span class="text-[10px] font-mono-tech text-blue-600 font-bold">ACTIVE</span>' : '<span class="text-xs text-sub">Sign In</span>'}
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        `);
+
+        const regForm = document.getElementById('form-register-user');
+        if (regForm) {
+          regForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(regForm);
+            const name = String(fd.get('name') || '').trim();
+            const handle = String(fd.get('handle') || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+            if (!name || !handle) return;
+            if (state.users.some((u) => u.handle.toLowerCase() === handle)) {
+              showToast(`Handle @${handle} is already taken`, 'error');
+              return;
+            }
+            const newUser = {
+              id: uid('u'),
+              name,
+              handle,
+              password: String(fd.get('password') || ''),
+              role: 'Nova Member',
+              group: 'Core Team',
+              avatarColor: String(fd.get('avatarColor') || '#2563EB'),
+              initials: name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(),
+              status: 'online',
+              bio: 'Member of Nova Ltd.',
+              isBot: false
+            };
+            await db.put('users', newUser);
+            state.users.push(newUser);
+            state.currentUserId = newUser.id;
+            await saveMeta('currentUserId', newUser.id);
+            closeModal();
+            showToast(`Account @${handle} created & signed in!`, 'success');
+            renderAll();
+          });
+        }
+      }
+
+      function openEditMessageModal(msgId) {
+        const msg = state.messages.find((m) => m.id === msgId);
+        if (!msg) return;
+        openModal('Edit Message', `
+          <form id="form-edit-msg" class="space-y-3">
+            <textarea name="content" rows="4" required class="w-full px-3 py-2 rounded-xl bg-input-surface border border-theme-strong text-sm text-main focus:outline-none focus:border-blue-500">${escapeHtml(msg.content)}</textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" data-action="close-modal" class="px-3 py-1.5 rounded-lg border border-theme text-xs font-medium text-sub">Cancel</button>
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">Save Changes</button>
+            </div>
+          </form>
+        `);
+        document.getElementById('form-edit-msg').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const content = String(new FormData(e.target).get('content') || '').trim();
+          if (!content) return;
+          msg.content = content;
+          msg.edited = true;
+          await db.put('messages', msg);
+          closeModal();
+          showToast('Message updated', 'success');
+          renderAll();
+        });
+      }
+
+      function openDeleteMessageModal(msgId) {
+        const msg = state.messages.find((m) => m.id === msgId);
+        if (!msg) return;
+        openModal('Delete Message', `
+          <div class="space-y-4">
+            <p class="text-xs text-sub">Are you sure you want to permanently delete this message from NovaDB?</p>
+            <div class="p-3 rounded-xl bg-sidebar border border-theme text-xs text-main">${escapeHtml(msg.content.slice(0, 160))}</div>
+            <div class="flex justify-end gap-2">
+              <button type="button" data-action="close-modal" class="px-3 py-1.5 rounded-lg border border-theme text-xs font-medium text-sub">Cancel</button>
+              <button id="btn-confirm-delete-msg" class="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Delete</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('btn-confirm-delete-msg').addEventListener('click', async () => {
+          await db.delete('messages', msgId);
+          state.messages = state.messages.filter((m) => m.id !== msgId);
+          closeModal();
+          showToast('Message deleted', 'info');
+          renderAll();
+        });
+      }
+
+      function openHelpModal() {
+        openModal('How to Use NovaChat (Quick Guide)', `
+          <div class="space-y-3 text-sm text-sub">
+            <div class="p-3 rounded-xl bg-sidebar border border-theme">
+              <div class="font-bold text-main mb-0.5">1. Create or Join a Server</div>
+              <p class="text-xs">Click the <strong>+</strong> button on the far-left bar to make a space for your family, friends, or team.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-sidebar border border-theme">
+              <div class="font-bold text-main mb-0.5">2. Add Friends</div>
+              <p class="text-xs">Click the blue <strong>N</strong> button at the top-left, then click <strong>Friends &amp; Requests</strong> to add someone by their username.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-sidebar border border-theme">
+              <div class="font-bold text-main mb-0.5">3. Send Messages &amp; Photos</div>
+              <p class="text-xs">Type in the bottom box and press <strong>Enter</strong> (or click <strong>Send</strong>). Click the paperclip icon to share a photo or file.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-sidebar border border-theme">
+              <div class="font-bold text-main mb-0.5">4. Switch Accounts or Log Out</div>
+              <p class="text-xs">Use the buttons in the bottom-left corner to edit your profile, switch accounts, or sign out.</p>
+            </div>
+          </div>
+        `);
+      }
+
+      function openServerInfoModal() {
+        const srv = state.servers.find((s) => s.id === state.activeServerId) || state.servers[0];
+        if (!srv) {
+          showToast('Create a server first', 'info');
+          openCreateServerModal();
+          return;
+        }
+        openModal(`${srv.name} — Security & Invite`, `
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-xl bg-sidebar border border-theme space-y-1">
+              <div class="text-xs font-semibold text-main">${escapeHtml(srv.name)}</div>
+              <div class="text-xs text-sub">${escapeHtml(srv.description)}</div>
+              <div class="pt-1 flex items-center gap-2 font-mono-tech text-[11px] text-emerald-600 dark:text-emerald-400">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i> Zero-Knowledge E2EE Enabled
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-sidebar border border-theme flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-mono-tech uppercase text-muted-theme">Workspace Invite Code</div>
+                <div class="text-sm font-mono-tech font-bold text-blue-600">${escapeHtml(srv.inviteCode)}</div>
+              </div>
+              <button id="btn-copy-invite" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">Copy</button>
+            </div>
+            <div class="text-[11px] text-muted-theme">Nova Ltd. • Based in India • Windows, macOS, Linux & MintBug OS</div>
+          </div>
+        `);
+        document.getElementById('btn-copy-invite').addEventListener('click', () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(srv.inviteCode);
+            } else {
+              const ta = document.createElement('textarea');
+              ta.value = srv.inviteCode;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+            }
+            showToast('Invite code copied!', 'success');
+          } catch {
+            showToast('Invite code: ' + srv.inviteCode, 'info');
+          }
+        });
+      }
+
+      function openDbInspectorModal(selectedTable = 'messages') {
+        const tables = {
+          messages: state.messages,
+          channels: state.channels,
+          servers: state.servers,
+          users: state.users,
+          dms: state.dms,
+          friendRequests: state.friendRequests
+        };
+        const rows = tables[selectedTable] || [];
+        openModal('NovaDB Inspector (Live Working Database)', `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-sidebar border border-theme">
+              <div class="flex items-center gap-2 text-xs font-mono-tech">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="font-semibold text-main">Engine: ${escapeHtml(db.mode.toUpperCase())}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-db-export" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">Export JSON</button>
+                <label class="px-2.5 py-1 rounded-lg border border-theme-strong text-[11px] font-medium text-main cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                  Import JSON
+                  <input id="input-db-import" type="file" accept=".json" class="hidden" />
+                </label>
+                <button id="btn-db-reset" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-[11px] font-semibold">Reset Seed</button>
+              </div>
+            </div>
+
+            <div class="flex gap-1.5 flex-wrap">
+              ${Object.keys(tables).map((t) => `
+                <button data-action="db-tab" data-table="${t}" class="px-2.5 py-1 rounded-lg text-xs font-mono-tech font-medium border ${t === selectedTable ? 'bg-blue-600 text-white border-blue-600' : 'bg-sidebar border-theme text-sub hover:text-main'}">
+                  ${t} (${tables[t].length})
+                </button>
+              `).join('')}
+            </div>
+
+            <pre class="p-3 rounded-xl bg-slate-950 text-emerald-300 text-[11px] font-mono-tech overflow-x-auto max-h-64 border border-slate-800">${escapeHtml(JSON.stringify(rows.slice(-20), null, 2))}</pre>
+            <div class="text-[10px] text-muted-theme font-mono-tech">Showing up to 20 most recent records in "${escapeHtml(selectedTable)}".</div>
+          </div>
+        `);
+
+        document.getElementById('btn-db-export').addEventListener('click', () => {
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            users: state.users,
+            servers: state.servers,
+            channels: state.channels,
+            messages: state.messages,
+            dms: state.dms,
+            friendRequests: state.friendRequests
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'novachat-db-backup.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Database exported as JSON', 'success');
+        });
+
+        document.getElementById('input-db-import').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            try {
+              const data = JSON.parse(String(reader.result));
+              if (!Array.isArray(data.users) || !Array.isArray(data.servers)) throw new Error('Invalid format');
+              await db.clearAll();
+              await db.bulkSeed(data);
+              await loadFromDB();
+              closeModal();
+              showToast('Database imported successfully!', 'success');
+              renderAll();
+            } catch {
+              showToast('Invalid NovaDB JSON file', 'error');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('btn-db-reset').addEventListener('click', async () => {
+          await db.clearAll();
+          await loadFromDB();
+          closeModal();
+          showToast('Database reset to Nova Ltd. seed data', 'info');
+          renderAll();
+        });
+      }
+
+      // =========================================================================
+      // 9. EVENT LISTENERS & DELEGATION
+      // =========================================================================
+      function setupEvents() {
+        const emojiGrid = document.getElementById('emoji-grid');
+        if (emojiGrid) {
+          emojiGrid.innerHTML = EMOJIS.map((em) => `
+            <button type="button" data-action="insert-emoji" data-emoji="${em}" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-base transition-colors">${em}</button>
+          `).join('');
+        }
+
+        document.getElementById('btn-dm-home').addEventListener('click', async () => {
+          state.viewMode = 'dm';
+          await saveMeta('viewMode', 'dm');
+          renderAll();
+        });
+
+        document.getElementById('btn-open-create-server').addEventListener('click', openCreateServerModal);
+        document.getElementById('btn-open-db-rail').addEventListener('click', () => openDbInspectorModal('messages'));
+        document.getElementById('btn-open-db-header').addEventListener('click', () => openDbInspectorModal('messages'));
+        document.getElementById('btn-open-help').addEventListener('click', openHelpModal);
+        document.getElementById('btn-server-info').addEventListener('click', openServerInfoModal);
+
+        document.getElementById('btn-sidebar-action').addEventListener('click', () => {
+          if (state.viewMode === 'dm') openStartDmModal();
+          else if (!state.servers.length) openCreateServerModal();
+          else openCreateChannelModal();
+        });
+
+        document.getElementById('btn-toggle-theme').addEventListener('click', async () => {
+          state.theme = state.theme === 'light' ? 'dark' : 'light';
+          await saveMeta('theme', state.theme);
+          renderAll();
+        });
+
+        document.getElementById('btn-toggle-members').addEventListener('click', () => {
+          state.showMembers = !state.showMembers;
+          renderMembers();
+          refreshIcons();
+        });
+        document.getElementById('btn-close-members').addEventListener('click', () => {
+          state.showMembers = false;
+          renderMembers();
+        });
+
+        document.getElementById('btn-toggle-pins').addEventListener('click', () => {
+          state.showPins = !state.showPins;
+          renderPinsDrawer();
+          refreshIcons();
+        });
+
+        document.getElementById('btn-close-pins').addEventListener('click', () => {
+          state.showPins = false;
+          renderPinsDrawer();
+        });
+
+        document.getElementById('btn-open-profile-modal').addEventListener('click', () => openUserProfileModal(state.currentUserId));
+        document.getElementById('btn-open-account-switcher').addEventListener('click', () => openAccountSwitcherModal('create'));
+
+        document.getElementById('btn-toggle-mic').addEventListener('click', () => {
+          state.micMuted = !state.micMuted;
+          renderUserBar();
+          renderSidebar();
+          refreshIcons();
+        });
+
+        document.getElementById('btn-toggle-deafen').addEventListener('click', () => {
+          state.deafened = !state.deafened;
+          if (state.deafened) state.micMuted = true;
+          renderUserBar();
+          renderSidebar();
+          refreshIcons();
+        });
+
+        document.getElementById('btn-leave-voice').addEventListener('click', () => {
+          state.voiceChannelId = null;
+          playChime('leave');
+          showToast('Disconnected from voice huddle', 'info');
+          renderSidebar();
+          refreshIcons();
+        });
+
+        const drawer = document.getElementById('left-nav-drawer');
+        const backdrop = document.getElementById('mobile-backdrop');
+        function setMobileDrawer(open) {
+          drawer.classList.toggle('mobile-drawer-open', open);
+          drawer.classList.toggle('mobile-drawer-closed', !open);
+          backdrop.classList.toggle('hidden', !open);
+        }
+        document.getElementById('btn-mobile-menu').addEventListener('click', () => setMobileDrawer(true));
+        backdrop.addEventListener('click', () => setMobileDrawer(false));
+
+        const searchDesktop = document.getElementById('input-search-messages');
+        const searchMobile = document.getElementById('input-search-mobile');
+        const clearSearchBtn = document.getElementById('btn-clear-search');
+        function handleSearch(val) {
+          state.searchQuery = val;
+          if (searchDesktop && searchDesktop.value !== val) searchDesktop.value = val;
+          if (searchMobile && searchMobile.value !== val) searchMobile.value = val;
+          clearSearchBtn.classList.toggle('hidden', !val);
+          renderHeaderAndMessages();
+          refreshIcons();
+        }
+        searchDesktop.addEventListener('input', (e) => handleSearch(e.target.value));
+        searchMobile.addEventListener('input', (e) => handleSearch(e.target.value));
+        clearSearchBtn.addEventListener('click', () => handleSearch(''));
+
+        const msgInput = document.getElementById('input-message');
+        msgInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+          }
+        });
+        msgInput.addEventListener('input', () => {
+          msgInput.style.height = 'auto';
+          msgInput.style.height = Math.min(msgInput.scrollHeight, 140) + 'px';
+        });
+        document.getElementById('btn-send-message').addEventListener('click', sendMessage);
+        document.getElementById('btn-cancel-reply').addEventListener('click', clearReply);
+        document.getElementById('btn-remove-attachment').addEventListener('click', clearAttachment);
+
+        const emojiPop = document.getElementById('emoji-popover');
+        document.getElementById('btn-emoji-picker').addEventListener('click', (e) => {
+          e.stopPropagation();
+          emojiPop.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+          if (!emojiPop.contains(e.target) && e.target.id !== 'btn-emoji-picker') {
+            emojiPop.classList.add('hidden');
+          }
+        });
+
+        const fileInput = document.getElementById('input-file-upload');
+        document.getElementById('btn-attach-file').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (file.size > 2 * 1024 * 1024) {
+            showToast('Please choose a file under 2 MB', 'error');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.pendingAttachment = {
+              name: file.name,
+              type: file.type || 'application/octet-stream',
+              size: file.size,
+              dataUrl: String(reader.result)
+            };
+            document.getElementById('attachment-name').textContent = file.name;
+            document.getElementById('attachment-size').textContent = formatBytes(file.size);
+            const thumb = document.getElementById('attachment-thumb');
+            const fIcon = document.getElementById('attachment-file-icon');
+            if (file.type && file.type.startsWith('image/')) {
+              thumb.src = state.pendingAttachment.dataUrl;
+              thumb.classList.remove('hidden');
+              fIcon.classList.add('hidden');
+            } else {
+              thumb.classList.add('hidden');
+              fIcon.classList.remove('hidden');
+            }
+            document.getElementById('composer-attachment-bar').classList.remove('hidden');
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-overlay') closeModal();
+        });
+
+        document.body.addEventListener('click', async (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+
+          if (action === 'select-server') {
+            const srvId = btn.getAttribute('data-server-id');
+            state.viewMode = 'server';
+            state.activeServerId = srvId;
+            const firstText = state.channels.find((c) => c.serverId === srvId && c.type === 'text');
+            state.activeChannelId = firstText ? firstText.id : null;
+            await saveMeta('viewMode', 'server');
+            await saveMeta('activeServerId', srvId);
+            await saveMeta('activeChannelId', state.activeChannelId);
+            renderAll();
+          } else if (action === 'select-channel') {
+            const chId = btn.getAttribute('data-channel-id');
+            state.activeChannelId = chId;
+            await saveMeta('activeChannelId', chId);
+            setMobileDrawer(false);
+            renderAll();
+          } else if (action === 'select-dm') {
+            const dmId = btn.getAttribute('data-dm-id');
+            state.viewMode = 'dm';
+            state.activeDmId = dmId;
+            await saveMeta('viewMode', 'dm');
+            await saveMeta('activeDmId', dmId);
+            setMobileDrawer(false);
+            renderAll();
+          } else if (action === 'join-voice') {
+            const chId = btn.getAttribute('data-channel-id');
+            state.voiceChannelId = chId;
+            playChime('join');
+            const ch = state.channels.find((c) => c.id === chId);
+            showToast(`Joined voice: ${ch ? ch.name : 'Room'}`, 'success');
+            renderSidebar();
+            refreshIcons();
+          } else if (action === 'toggle-reaction') {
+            await toggleReaction(btn.getAttribute('data-msg-id'), btn.getAttribute('data-emoji'));
+          } else if (action === 'quick-react') {
+            const msgId = btn.getAttribute('data-msg-id');
+            await toggleReaction(msgId, '👍');
+          } else if (action === 'reply-msg') {
+            const msgId = btn.getAttribute('data-msg-id');
+            const msg = state.messages.find((m) => m.id === msgId);
+            if (!msg) return;
+            state.replyToId = msgId;
+            document.getElementById('reply-target-author').textContent = getUser(msg.authorId).name;
+            document.getElementById('reply-target-preview').textContent = msg.content.slice(0, 60);
+            document.getElementById('composer-reply-bar').classList.remove('hidden');
+            msgInput.focus();
+          } else if (action === 'pin-msg') {
+            await togglePin(btn.getAttribute('data-msg-id'));
+          } else if (action === 'edit-msg') {
+            openEditMessageModal(btn.getAttribute('data-msg-id'));
+          } else if (action === 'delete-msg') {
+            openDeleteMessageModal(btn.getAttribute('data-msg-id'));
+          } else if (action === 'view-user') {
+            openUserProfileModal(btn.getAttribute('data-user-id'));
+          } else if (action === 'start-dm-with') {
+            await startOrOpenDm(btn.getAttribute('data-user-id'));
+          } else if (action === 'switch-user') {
+            const uidTarget = btn.getAttribute('data-user-id');
+            state.currentUserId = uidTarget;
+            await saveMeta('currentUserId', uidTarget);
+            closeModal();
+            showToast(`Switched to ${getUser(uidTarget).name}`, 'success');
+            renderAll();
+          } else if (action === 'insert-emoji') {
+            const em = btn.getAttribute('data-emoji');
+            msgInput.value += em;
+            emojiPop.classList.add('hidden');
+            msgInput.focus();
+          } else if (action === 'db-tab') {
+            openDbInspectorModal(btn.getAttribute('data-table'));
+          } else if (action === 'open-create-server') {
+            setMobileDrawer(false);
+            openCreateServerModal();
+          } else if (action === 'open-friends') {
+            setMobileDrawer(false);
+            openFriendsModal('friends');
+          } else if (action === 'friends-tab') {
+            openFriendsModal(btn.getAttribute('data-tab'));
+          } else if (action === 'fr-send') {
+            await sendFriendRequest(btn.getAttribute('data-user-id'));
+            if (!document.getElementById('modal-overlay').classList.contains('hidden')) {
+              openFriendsModal('pending');
+            }
+          } else if (action === 'fr-accept') {
+            await respondFriendRequest(btn.getAttribute('data-req-id'), 'accepted');
+            openFriendsModal('friends');
+          } else if (action === 'fr-decline') {
+            await respondFriendRequest(btn.getAttribute('data-req-id'), 'declined');
+            openFriendsModal('pending');
+          } else if (action === 'fr-remove') {
+            await respondFriendRequest(btn.getAttribute('data-req-id'), 'remove');
+            openFriendsModal('friends');
+          } else if (action === 'quick-signin') {
+            const targetId = btn.getAttribute('data-user-id');
+            state.currentUserId = targetId;
+            await saveMeta('currentUserId', targetId);
+            showToast(`Signed in as ${getUser(targetId).name}`, 'success');
+            renderAll();
+          } else if (action === 'account-tab') {
+            openAccountSwitcherModal(btn.getAttribute('data-tab'));
+          } else if (action === 'close-modal') {
+            closeModal();
+          }
+        });
+
+        // Auth Screen Tabs & Forms
+        const authTabSignup = document.getElementById('auth-tab-signup');
+        const authTabSignin = document.getElementById('auth-tab-signin');
+        const authFormSignup = document.getElementById('auth-form-signup');
+        const authFormSignin = document.getElementById('auth-form-signin');
+
+        function switchAuthTab(mode) {
+          const isUp = mode === 'signup';
+          authFormSignup.classList.toggle('hidden', !isUp);
+          authFormSignin.classList.toggle('hidden', isUp);
+          authTabSignup.className = 'py-2 rounded-lg text-xs font-semibold transition-colors ' + (isUp ? 'bg-blue-600 text-white' : 'text-sub hover:text-main');
+          authTabSignin.className = 'py-2 rounded-lg text-xs font-semibold transition-colors ' + (!isUp ? 'bg-blue-600 text-white' : 'text-sub hover:text-main');
+        }
+        authTabSignup.addEventListener('click', () => switchAuthTab('signup'));
+        authTabSignin.addEventListener('click', () => switchAuthTab('signin'));
+
+        authFormSignup.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(authFormSignup);
+          const name = String(fd.get('name') || '').trim();
+          const handle = String(fd.get('handle') || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+          const password = String(fd.get('password') || '');
+          if (!name || !handle || !password) return;
+          if (state.users.some((u) => u.handle.toLowerCase() === handle)) {
+            showToast(`Username @${handle} is already taken`, 'error');
+            return;
+          }
+          const colors = ['#2563EB', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#6366F1'];
+          const newUser = {
+            id: uid('u'),
+            name,
+            handle,
+            password,
+            role: 'Nova Member',
+            group: 'Core Team',
+            avatarColor: colors[Math.floor(Math.random() * colors.length)],
+            initials: name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(),
+            status: 'online',
+            bio: 'Member of Nova Ltd.',
+            isBot: false
+          };
+          try {
+            const savedUser = await db.put('users', newUser);
+            state.currentUserId = savedUser.id;
+            await loadFromDB();
+            await saveMeta('currentUserId', savedUser.id);
+          } catch (err) {
+            showToast(err.message || 'Could not create account', 'error');
+            return;
+          }
+          authFormSignup.reset();
+          showToast(`Welcome ${newUser.name}! Add a friend to start chatting.`, 'success');
+          renderAll();
+        });
+
+        authFormSignin.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(authFormSignin);
+          const handle = String(fd.get('handle') || '').trim().toLowerCase().replace(/^@/, '');
+          const password = String(fd.get('password') || '');
+          try {
+            const res = await db.api('/api/auth/signin', 'POST', { handle, password });
+            state.currentUserId = res.user.id;
+            await saveMeta('currentUserId', res.user.id);
+            await loadFromDB();
+            authFormSignin.reset();
+            showToast(`Signed in as ${res.user.name}`, 'success');
+            renderAll();
+          } catch (err) {
+            showToast(err.message || 'Sign in failed', 'error');
+          }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+          state.currentUserId = null;
+          state.activeServerId = null;
+          state.activeChannelId = null;
+          state.activeDmId = null;
+          await saveMeta('currentUserId', null);
+          await saveMeta('activeServerId', null);
+          await saveMeta('activeChannelId', null);
+          await saveMeta('activeDmId', null);
+          await loadFromDB();
+          showToast('Signed out', 'info');
+          renderAll();
+        });
+
+        document.getElementById('btn-locked-add-friend').addEventListener('click', () => {
+          openFriendsModal('add');
+        });
+
+        // Mobile tap on message row to reveal actions
+        document.getElementById('messages-scroll').addEventListener('click', (e) => {
+          if (e.target.closest('[data-action]')) return;
+          const row = e.target.closest('.msg-row');
+          document.querySelectorAll('.msg-row.msg-selected').forEach((el) => {
+            if (el !== row) el.classList.remove('msg-selected');
+          });
+          if (row) row.classList.toggle('msg-selected');
+        });
+      }
+
+      // =========================================================================
+      // 10. BOOTSTRAP
+      // =========================================================================
+      async function boot() {
+        const seed = createSeedData();
+        state.users = seed.users;
+        state.servers = seed.servers;
+        state.channels = seed.channels;
+        state.messages = seed.messages;
+        state.dms = seed.dms;
+        state.friendRequests = seed.friendRequests;
+        setupEvents();
+        renderAll();
+
+        try {
+          await db.init();
+          await loadFromDB();
+          renderAll();
+        } catch (err) {
+          console.error('NovaDB init fallback:', err);
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', boot);
+    })();
+  </script>
+</body>
+</html>
